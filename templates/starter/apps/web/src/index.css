@@ -1,0 +1,7 @@
+@import "tailwindcss";
+@import "@full-saas/ui/theme.css";
+@source "../../../packages/ui/src";
+@layer base {
+  body { @apply bg-canvas text-ink antialiased; font-family: system-ui, sans-serif; }
+  a:focus-visible { @apply outline-2 outline-offset-4 outline-action; }
+}

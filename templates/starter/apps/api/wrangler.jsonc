@@ -1,0 +1,27 @@
+{
+  "name": "__PROJECT_NAME__",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-29",
+  "assets": {
+    "directory": "../web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api", "/api/*"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "__PROJECT_NAME__-local", "database_id": "00000000-0000-0000-0000-000000000001", "migrations_dir": "migrations" }
+  ],
+  "env": {
+    "staging": {
+      "name": "__PROJECT_NAME__-staging",
+      "d1_databases": [
+        { "binding": "DB", "database_name": "__PROJECT_NAME__-staging", "database_id": "00000000-0000-0000-0000-000000000002", "migrations_dir": "migrations" }
+      ]
+    },
+    "production": {
+      "name": "__PROJECT_NAME__-production",
+      "d1_databases": [
+        { "binding": "DB", "database_name": "__PROJECT_NAME__-production", "database_id": "00000000-0000-0000-0000-000000000003", "migrations_dir": "migrations" }
+      ]
+    }
+  }
+}

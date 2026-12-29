@@ -1,0 +1,29 @@
+# CI/CD and release strategy
+
+## Default flow
+
+Use GitHub Actions (or existing CI/CD), trunk-based development and continuous delivery. Keep short-lived feature branches and small PRs against the project's protected integration branch (main by default); preserve an existing staging or release branch if the project uses it intentionally. Prefer squash merge and conventional commit/PR titles if supported.
+
+1. **Pull request**: focused change, acceptance criteria, reuse evidence, migration/security notes, test plan. Build and isolated preview if useful, never with production DB/bindings/secrets. Run required checks on the exact proposed merge candidate.
+2. **CI**: deterministic lockfile install; format, lint, strict typecheck, unit/integration tests, build; changed-area E2E, contracts, migrations, security/architecture and visual checks where relevant. Run independent jobs in parallel, cache safely and cancel superseded runs. Use path filters carefully with a stable required aggregate check that verifies required outcomes; never let an omitted required job look green.
+3. **Merge**: only with explicit session or project authorization, all required checks successful and current, required reviews obtained, resolved review conversations and mergeability verified. Recheck latest HEAD/base when needed; use merge queue when suitable. Auto-merge only if protected checks and authorization enforce this. Do not self-approve required independent review or use admin bypass. A local test pass does not authorize a merge.
+4. **Stage**: deploy automatically from integration branch after successful CI if configured; use separate isolated environment and safe migrations. Run smoke, health, contract and critical E2E tests against the actual deployed revision. Verify commit/version and environment; staging failure blocks promotion.
+5. **Production**: prefer accumulated, reviewed releases with owner approval by default; use protected deployment environments/gates where available. Only promote a verified staging release with successful checks, approved migration/rollback plan, no unresolved blocking risks and authorized release. Continuous deployment only under explicit project policy.
+6. **Post-deploy**: verify deployed revision, health endpoint, authentication and key safe user workflows, monitoring/errors/latency and data invariants. If critical regression, halt release and revert/roll back to a known-good compatible artifact only if authorized by policy and data/migration compatibility is proven. Otherwise stop, alert and forward-fix or coordinate recovery.
+
+## Pipeline controls
+
+- Inspect existing workflows, branch protection/rulesets, environments, tests, deployment credentials, artifacts, release process and plan limitations before proposing changes. Do not assume API access or that a protection exists. Confirm real settings and actual job results where possible.
+- Block direct pushes to protected branches; require PRs, stable required checks and reviews as appropriate; restrict bypass, enforce up-to-date branches/merge queue as appropriate and avoid force pushes. Configure branch protection only within user-authorized scope and available plan features. If plan limitations prevent enforcement, state the gap, choose the best equivalent CI/review process, and never claim an enforced gate.
+- Build once and promote immutable revision/artifact where environment configuration permits. Record source commit, artifact digest/version, workflow run, and deploy version. For compile-time env-dependent assets, use runtime configuration where practical or verify separately generated artifacts from the same locked revision with explicit stage/prod differences. Do not promote an untested rebuild as a tested artifact.
+- Scope workflow permissions and secrets to minimum required; prefer short-lived OIDC credentials if supported, pin trusted actions per project policy and use reproducible installs. Do not run untrusted PR code with privileged secrets (especially unsafe pull_request_target patterns). Keep preview isolated from prod storage/identity/settings.
+- Prevent concurrent/conflicting deploys with environment-specific concurrency; do not cancel a running migration blindly. Fail on unexpected target environment/binding and keep explicit deploy timeouts. Publish logs/artifacts without sensitive data.
+- Manage infrastructure declaratively (e.g., Wrangler and config per environment). Separate database/storage/cache/auth credentials and domains for preview/stage/prod; no prod data in tests. Verify current platform behavior and repo/plan feature availability.
+- Use SemVer and Conventional Commits where appropriate; generate changelog/Release Please or existing release tooling only when useful. Tag releases and record changes, migrations, affected services and previous known-good revision. Use safe short-lived feature flags for gradual rollout; document owner and removal.
+- Require backward-compatible migrations and tested recovery (see database standards). Deploy order must support old/new code. Do not automate irreversible destructive migrations or blindly roll back DB state.
+- Hotfixes: smallest safe change, expedited reviews/stage checks, same mandatory gates; no test bypass. If CI cannot run, report the blocker instead of merging.
+- Use native dependency/secrets/security checks (Dependabot, CodeQL, secret scanning or free/compatible equivalents when available); verify plan/licensing and actual setup, prioritize actionable issues.
+
+## Final release evidence
+
+Record PR link/commit, each required CI result, stage deployment revision and smoke/E2E outcomes, release approval/result if applicable, monitoring/rollback status and any blocked/missing evidence. Distinguish code ready, merged, staged and production verified. Do not promise ongoing autonomous monitoring unless an actual automation was created with authorization.

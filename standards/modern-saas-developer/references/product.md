@@ -1,0 +1,3 @@
+# Product discovery and growth
+Define the target user, job-to-be-done, key journey, outcome metric, constraints and non-goals before selecting architecture. Validate assumptions with low-cost prototypes or interviews. Ship the smallest useful end-to-end slice; prioritize by user impact, evidence, risk and effort. Avoid collecting unnecessary analytics.
+Define activation and retention metrics that correspond to actual product value. Optimize onboarding, clear recovery paths and accessible public pages. For public discovery, assess indexability, metadata, canonical URLs, performance and sitemap; avoid indexing private dashboards. Measure experiments against a baseline; do not add tracking without privacy review.

@@ -1,0 +1,38 @@
+{
+  "name": "__PROJECT_NAME__",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run db:migrate:local && npm run build:web && concurrently --kill-others-on-fail --names api,web \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:web": "npm run dev -w @full-saas/web",
+    "dev:api": "npm run dev -w @full-saas/api",
+    "build:web": "npm run build -w @full-saas/web",
+    "build": "npm run build:web && npm run bundle -w @full-saas/api",
+    "lint": "eslint apps packages tests scripts --max-warnings=0",
+    "typecheck": "tsc -p apps/web/tsconfig.json && tsc -p apps/api/tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "verify": "npm run lint && npm run typecheck && npm test && npm run build",
+    "db:migrate:local": "npm run migrate:local -w @full-saas/api"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.11.0",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "^1.60.0",
+    "@types/node": "24.10.1",
+    "concurrently": "^9.2.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.79.0",
+    "vitest": "^4.0.16"
+  }
+}

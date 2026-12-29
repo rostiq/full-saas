@@ -1,0 +1,21 @@
+{
+  "name": "full-saas",
+  "version": "0.1.0",
+  "description": "A free-first, opinionated full-stack SaaS starter and engineering standards CLI",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22.14.0" },
+  "bin": { "full-saas": "dist/cli.js" },
+  "files": ["dist", "templates", "standards", "docs"],
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "verify": "npm run typecheck && npm test",
+    "test:starter": "node test/starter-smoke.mjs",
+    "prepack": "npm run build"
+  },
+  "repository": {"type":"git","url":"git+https://github.com/rostiq/full-saas.git"},
+  "keywords": ["saas", "react", "cloudflare", "starter", "cli", "ai", "typescript"],
+  "devDependencies": {"@types/node":"24.10.1","typescript":"5.9.3"}
+}

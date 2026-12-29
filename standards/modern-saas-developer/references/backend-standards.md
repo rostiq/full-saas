@@ -1,0 +1,12 @@
+# Backend and API standards
+
+- Inspect existing routes, middleware, services, repositories, validators, responses and shared contracts before adding endpoints. Keep routing thin: decode/validate, authenticate/authorize, invoke use case, map response/error. Put domain invariants in testable logic, not HTTP handlers or UI.
+- Use contract-first or contract-aware API design. Keep a single source of truth for request/response types and runtime validation (e.g., Zod/OpenAPI); generate clients/contracts using the project's toolchain. Update specs and compatibility tests when changing interfaces.
+- Validate all external input: path/query/body, headers, uploads, webhooks, third-party responses. Bound size, types, lengths, pagination, sort/filter allowlists and timeouts. Do not trust client-supplied IDs, tenant, role, price or permission claims.
+- Return predictable statuses and a consistent structured error envelope with safe user message, machine-readable code and correlation ID. Log actionable diagnostics without leaking credentials or sensitive data. Handle expected errors at the appropriate boundary.
+- Define transaction boundaries around invariants. Use idempotency keys and atomic uniqueness for retried effectful operations (billing, creation, webhooks), scope keys to caller/tenant/operation, and reject key reuse with different payload. Do not blindly retry non-idempotent writes.
+- Bound expensive work, use deadline/timeouts, bounded retries with jitter for transient failures, and explicit failure handling. Use queue/outbox only where necessary; ensure duplicate delivery, retries, poison messages and partial failure are safe.
+- Paginate collection APIs with a stable sort, cursor for large changing datasets where needed, and capped limits. Avoid N+1 queries, repeated remote calls and unbounded fetches. Return only necessary fields and preserve existing authorization on list, search, detail and exports.
+- Preserve existing API versions and clients. Prefer additive compatible changes; for breaking changes, version/deprecate with explicit consumer migration and planned retirement.
+- For integrations, use small typed adapters; centralize configuration, verify signed webhook authenticity before processing, validate replay windows and persist event dedupe. Never log secrets or raw sensitive payloads.
+- Check auth failures, validation failures, tenant boundaries, concurrency/retry behavior, contract drift and errors with tests, not only happy paths.

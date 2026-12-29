@@ -1,2 +1,66 @@
-# full-saas
-Free-first full-stack SaaS starter, CLI and AI engineering standards.
+# FullSaaS
+
+**From zero to production.** A free-first starter generator and AI-friendly engineering standards.
+
+Target command after public npm release:
+
+```sh
+npx full-saas@latest my-app
+cd my-app
+npm run dev
+```
+
+The initial release is not yet published. To test from source (Node 22.14+; Node 24 recommended):
+
+```sh
+git clone https://github.com/rostiq/full-saas.git
+cd full-saas
+npm ci
+npm run build
+node dist/cli.js demo-app
+cd demo-app
+npm run dev
+```
+
+Default creation installs locked npm workspace dependencies; pass `--no-install` to generate offline and install later. No GitHub repository, cloud resource, payment or production deployment is automatically created. Existing paths are refused.
+
+## Starter stack
+
+React, strict TypeScript, Vite, Tailwind, Lucide, reusable UI primitives, Hono/Cloudflare Workers, Zod/OpenAPI, D1/Drizzle ORM, Vitest and Playwright. Local development uses a real local D1 database and does not need a Cloudflare account. Optional auth, billing, multi-tenancy and other infrastructure should be added only when needed. npm workspaces avoid requiring pnpm or Turborepo in the first release.
+
+## CLI
+
+| Command | Behavior |
+| --- | --- |
+| `full-saas my-app [--no-install]` | Create a new application |
+| `full-saas init` | Install local engineering skill and AGENTS.md without overwriting existing files |
+| `full-saas doctor` | Static setup audit; not an actual CI or permission assessment |
+| `full-saas verify` | Run the project's verify and browser test scripts after checking required script names |
+| `full-saas update` | Update unchanged managed standards, preserve edited or intentionally deleted files |
+| `full-saas add ci` | Install CI workflow if compatible, preserve existing workflow |
+| `full-saas add auth\|billing` | Add provider integration checklist (not executable auth/payment code) |
+| `full-saas export codex\|cursor\|claude` | Install rule files without overriding existing agent instructions |
+
+Run commands from the target project's root except creation. `update` only changes FullSaaS-managed standards with unchanged content hashes. Application code is never auto-migrated.
+
+## Governance
+
+- Reuse → Extend → Compose → Create; design tokens and shared UI.
+- Declarative JSX; strict types; explicit domain and workspace boundaries.
+- Lint rules catch selected inline data transforms, large literals, nested ternaries, complex handlers and cross-workspace imports. Manual review still matters for reuse, UI consistency and architectural intent.
+- CI quality gate combines lint/typecheck, tests, build, dependency audit and desktop/mobile E2E. Configure repository branch protection to require the gate; no merge with pending/failing checks.
+- Isolated staging workflow opt-in; production requires owner approval and tested recovery. No live cloud provisioning by default.
+- Project-local skill covers engineering, product discovery, monetization, privacy, optional AI, developer experience and release checks.
+
+## Development and release
+
+```sh
+npm ci
+npm run verify
+npm run test:starter
+npm pack --dry-run
+```
+
+The starter smoke test builds the CLI, creates and installs a generated application, runs the quality commands and browser tests; install Chromium first when required. First npm publication and subsequent protected trusted publishing need an authorized npm owner. See docs/publish.md.
+
+MIT. All sample code is original. Dependencies have their own licenses.
