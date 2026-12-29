@@ -1,0 +1,2 @@
+# Monetization and entitlements
+Make billing opt-in. Map customer/tenant, product, price, subscription state, feature entitlements, limits, invoices, refund/cancellation and trial behavior. Secure all entitlement decisions server-side; derive from verified provider events with idempotency and reconciliation, not redirects or client claims. Define quota windows and atomic enforcement. Verify sandbox scenarios and avoid real charges. Track cost to serve and disclose recurring vendor costs. See security and database standards.

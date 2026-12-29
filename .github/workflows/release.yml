@@ -1,0 +1,51 @@
+name: npm release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact package.json version already reviewed on main
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: npm-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: {node-version: '24', cache: npm}
+      - run: npm ci
+      - name: Validate version
+        env:
+          EXPECTED_VERSION: ${{ inputs.version }}
+        run: node -e 'if(require("./package.json").version !== process.env.EXPECTED_VERSION)process.exit(1)'
+      - run: npm run verify
+      - run: npm audit --audit-level=high
+      - run: npm run test:starter
+        env:
+          FULL_SAAS_INSTALL_BROWSER: '1'
+      - run: mkdir -p release && npm pack --pack-destination release
+      - uses: actions/upload-artifact@v6
+        with:
+          name: npm-tarball
+          path: release/*.tgz
+          if-no-files-found: error
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v6
+        with: {node-version: '24', registry-url: 'https://registry.npmjs.org'}
+      - uses: actions/download-artifact@v7
+        with: {name: npm-tarball}
+      - name: Publish verified tarball using npm trusted publishing
+        run: npm publish ./*.tgz --access public

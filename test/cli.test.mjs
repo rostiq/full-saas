@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, writeFileSync, existsSync, mkdirSync, symlinkSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { test } from 'node:test';
+
+const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
+function sandbox(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'full-saas-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+function run(cwd, ...args) { return spawnSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8' }); }
+test('scaffolds the complete starter without install', t => {
+  const dir = sandbox(t);
+  const result = run(dir, 'sample-app', '--no-install');
+  assert.equal(result.status, 0, result.stderr);
+  const root = join(dir, 'sample-app');
+  for (const path of ['package.json','package-lock.json','.gitignore','.github/workflows/ci.yml','.agents/skills/modern-saas-developer/SKILL.md','apps/web/src/app/App.tsx','apps/api/wrangler.jsonc','packages/ui/src/index.ts','AGENTS.md']) assert.ok(existsSync(join(root,path)), path);
+  assert.equal(JSON.parse(readFileSync(join(root,'package.json'),'utf8')).name,'sample-app');
+  assert.equal(JSON.parse(readFileSync(join(root,'package-lock.json'),'utf8')).name,'sample-app');
+  assert.ok(readFileSync(join(root,'apps/api/wrangler.jsonc'),'utf8').includes('sample-app-staging'));
+  assert.equal(run(root,'doctor').status,0);
+});
+test('refuses traversal, reserved names, flags and existing destination', t => {
+  const dir = sandbox(t);
+  mkdirSync(join(dir,'already'));
+  writeFileSync(join(dir,'already','data'),'keep');
+  for (const name of ['../outside','already','--bad','node_modules','123']) assert.notEqual(run(dir,name,'--no-install').status,0,name);
+  assert.equal(readFileSync(join(dir,'already','data'),'utf8'),'keep');
+});
+test('init and update preserve existing instructions and modifications', t => {
+  const dir = sandbox(t);
+  writeFileSync(join(dir,'AGENTS.md'),'Custom instructions');
+  assert.equal(run(dir,'init').status,0);
+  assert.equal(readFileSync(join(dir,'AGENTS.md'),'utf8'),'Custom instructions');
+  const skill = join(dir,'.agents/skills/modern-saas-developer/SKILL.md');
+  writeFileSync(skill,'Custom skill');
+  const result = run(dir,'update');
+  assert.notEqual(result.status,0);
+  assert.equal(readFileSync(skill,'utf8'),'Custom skill');
+});
+test('init refuses a symlink that could escape project root', t => {
+  const root = sandbox(t);
+  const outside = sandbox(t);
+  if (process.platform === 'win32') { t.skip('symlink setup may require privileges'); return; }
+  symlinkSync(outside,join(root,'.agents'));
+  assert.notEqual(run(root,'init').status,0);
+  assert.equal(existsSync(join(outside,'skills')),false);
+});
+test('export and add preserve user files', t => {
+  const root = sandbox(t);
+  writeFileSync(join(root,'CLAUDE.md'),'Existing Claude');
+  assert.equal(run(root,'export','claude').status,0);
+  assert.equal(readFileSync(join(root,'CLAUDE.md'),'utf8'),'Existing Claude');
+  assert.equal(run(root,'add','billing').status,0);
+  assert.match(readFileSync(join(root,'docs/billing-integration.md'),'utf8'),/No payment code was enabled/);
+  assert.notEqual(run(root,'add','unknown').status,0);
+});
+test('doctor and verify do not pass incomplete projects', t => {
+  const root = sandbox(t);
+  writeFileSync(join(root,'package.json'),'{"name":"incomplete"}');
+  assert.notEqual(run(root,'doctor').status,0);
+  assert.notEqual(run(root,'verify').status,0);
+});

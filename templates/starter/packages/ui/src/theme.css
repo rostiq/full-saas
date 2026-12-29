@@ -1,0 +1,17 @@
+@theme {
+  --color-canvas: #f5f7fb;
+  --color-surface: #ffffff;
+  --color-ink: #182235;
+  --color-subtle: #506078;
+  --color-line: #dce3ed;
+  --color-muted: #edf1f7;
+  --color-action: #2255ca;
+  --color-action-hover: #1d45a5;
+  --color-action-foreground: #ffffff;
+  --color-positive: #0c6947;
+  --color-positive-soft: #e2f5e9;
+  --color-negative: #a42635;
+  --color-negative-soft: #fce8eb;
+  --radius-control: 0.5rem;
+  --radius-panel: 0.875rem;
+}
