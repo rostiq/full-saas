@@ -2,7 +2,7 @@
 
 **From zero to production.** A free-first starter generator and AI-friendly engineering standards.
 
-Target command after public npm release:
+Install the published CLI from npm:
 
 ```sh
 npx full-saas@latest my-app
@@ -10,7 +10,7 @@ cd my-app
 npm run dev
 ```
 
-The initial release is not yet published. To test from source (Node 22.14+; Node 24 recommended):
+FullSaaS requires Node 22.14+ (Node 24 recommended). To test from source:
 
 ```sh
 git clone https://github.com/rostiq/full-saas.git
@@ -51,6 +51,10 @@ Run commands from the target project's root except creation. `update` only chang
 - CI quality gate combines lint/typecheck, tests, build, dependency audit and desktop/mobile E2E. Configure repository branch protection to require the gate; no merge with pending/failing checks.
 - Isolated staging workflow opt-in; production requires owner approval and tested recovery. No live cloud provisioning by default.
 - Project-local skill covers engineering, product discovery, monetization, privacy, optional AI, developer experience and release checks.
+
+## Project website
+
+The static project landing page lives in `docs/index.html` with local CSS and JavaScript. It can be hosted without a build step. For GitHub Pages, publish from `main` / `docs`; for Cloudflare Pages, use `docs` as the output folder with no build command. No changes to the CLI or cloud database are required.
 
 ## Development and release
 
