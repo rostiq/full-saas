@@ -1,0 +1,47 @@
+import { authIdentityResponseSchema,authSignupResponseSchema,authLogoutResponseSchema,recoveryCompletedSchema,
+  credentialSchema,signupSchema,recoveryRequestSchema,recoveryCompletionSchema } from '@full-saas/contracts';
+import type { z } from 'zod';
+import type { AuthMode } from './location';
+
+type Failure='invalid'|'credentials'|'rate'|'unavailable';
+export type AuthResult<T>={ok:true;data:T}|{ok:false;reason:Failure};
+function failure(status:number):Failure{
+  if(status===400||status===413)return 'invalid';
+  if(status===401||status===403)return 'credentials';
+  if(status===429)return 'rate';
+  return 'unavailable';
+}
+async function request<T>(route:string,schema:z.ZodType<T>,body?:unknown):Promise<AuthResult<T>>{
+  try{
+    const response=await fetch('/api/auth/'+route,{credentials:'same-origin',redirect:'error',cache:'no-store',
+      signal:AbortSignal.timeout(15000),...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
+    if(!response.ok)return {ok:false,reason:failure(response.status)};
+    const parsed=schema.safeParse(await response.json());
+    return parsed.success?{ok:true,data:parsed.data}:{ok:false,reason:'unavailable'};
+  }catch{return {ok:false,reason:'unavailable'}}
+}
+export const readIdentity=()=>request('session',authIdentityResponseSchema);
+export const signOut=()=>request('sign-out',authLogoutResponseSchema,{});
+const invalid={ok:false,reason:'invalid'} as const;
+
+export async function submitAuth(mode:AuthMode,form:FormData,token:string|null):Promise<AuthResult<unknown>>{
+  const email=form.get('email'),password=form.get('password'),name=form.get('name');
+  switch(mode){
+    case 'login':{
+      const parsed=credentialSchema.safeParse({email,password});
+      return parsed.success?request('sign-in/email',authIdentityResponseSchema,parsed.data):invalid;
+    }
+    case 'register':{
+      const parsed=signupSchema.safeParse({email,password,name});
+      return parsed.success?request('sign-up/email',authSignupResponseSchema,parsed.data):invalid;
+    }
+    case 'forgot':{
+      const parsed=recoveryRequestSchema.safeParse({email});
+      return parsed.success?request('request-password-reset',authSignupResponseSchema,parsed.data):invalid;
+    }
+    case 'reset':{
+      const parsed=recoveryCompletionSchema.safeParse({token,newPassword:password});
+      return parsed.success?request('reset-password',recoveryCompletedSchema,parsed.data):invalid;
+    }
+  }
+}
