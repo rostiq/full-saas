@@ -10,3 +10,9 @@ Use the repository-local skill at `.agents/skills/modern-saas-developer/SKILL.md
 - Keep infrastructure free-first and optional modules opt-in. Do not incur paid spend or provision cloud resources without approval.
 
 For the FullSaaS starter run `npm run verify` and `npm run test:e2e`; for an existing project use its documented commands. Report actual evidence, missing checks, limitations and rollout risks.
+
+## Shared SaaS engineering conventions
+
+- Apply SSOT, DRY, KISS, YAGNI and Free First. Centralize shared brand/theme tokens, translation catalogs, runtime contracts and permission policies; add abstractions only for genuine reuse.
+- Keep common workflows functional and secure: use established identity libraries, server-side permission checks, safe migrations and real local data rather than fake success. Integrations require explicit configuration; never carry local-only credential or authorization shortcuts into production.
+- Discover existing modules and public exports before adding components. Test narrow layouts, long localized labels, themes, keyboard paths, and permission-denied cases. No unnecessary external services or telemetry.

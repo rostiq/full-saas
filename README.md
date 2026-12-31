@@ -52,6 +52,14 @@ Run commands from the target project's root except creation. `update` only chang
 - Isolated staging workflow opt-in; production requires owner approval and tested recovery. No live cloud provisioning by default.
 - Project-local skill covers engineering, product discovery, monetization, privacy, optional AI, developer experience and release checks.
 
+## Product direction and roadmap
+
+The current v0.1.0 starter is a working local readiness app. The next milestones evolve it into a universal SaaS core with real authentication, user management, theme/localization, a protected workspace, reusable UI and opt-in integrations. Planned features are not available until implemented, tested and released.
+
+- [Product requirements](docs/PRODUCT_REQUIREMENTS.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Roadmap and GitHub issues (FS-01–FS-11)](docs/ROADMAP.md)
+
 ## Project website
 
 The static project landing page lives in `docs/index.html` with local CSS and JavaScript. It can be hosted without a build step. For GitHub Pages, publish from `main` / `docs`; for Cloudflare Pages, use `docs` as the output folder with no build command. No changes to the CLI or cloud database are required.
