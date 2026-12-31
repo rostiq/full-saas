@@ -1,13 +1,14 @@
-export type ModuleId='core'|'storybook';
-type ModuleDefinition={requires:readonly ModuleId[];conflicts:readonly ModuleId[];kind:'core'|'overlay'};
+export type ModuleId='core'|'storybook'|'pwa';
+type ModuleDefinition={requires:readonly ModuleId[];conflicts:readonly ModuleId[];kind:'core'|'overlay';label:string};
 export const moduleManifest:Readonly<Record<ModuleId,ModuleDefinition>>={
-  core:{kind:'core',requires:[],conflicts:[]},
-  storybook:{kind:'overlay',requires:['core'],conflicts:[]},
+  core:{kind:'core',requires:[],conflicts:[],label:'Core'},
+  storybook:{kind:'overlay',requires:['core'],conflicts:[],label:'Storybook'},
+  pwa:{kind:'overlay',requires:['core'],conflicts:[],label:'PWA (installable web app)'},
 };
 export function resolveModules(requested:readonly unknown[]):ModuleId[]{
   const explicit=new Set<ModuleId>();
   for(const value of requested){
-    if(typeof value!=='string'||!Object.hasOwn(moduleManifest,value))throw Error('Unknown module. Supported modules: core, storybook.');
+    if(typeof value!=='string'||!Object.hasOwn(moduleManifest,value))throw Error('Unknown module. Supported modules: '+Object.keys(moduleManifest).join(', ')+'.');
     const id=value as ModuleId;
     if(explicit.has(id))throw Error('Duplicate module selection.');
     explicit.add(id);

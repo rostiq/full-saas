@@ -4,16 +4,18 @@ import { type CreateOptions } from './create-options.js';
 import { hash,listFiles,relativeFile } from './files.js';
 import { freshStandards } from './standards.js';
 import { storybookManifest } from './storybook.js';
+import { pwaManifest,pwaIcon } from './pwa.js';
 
 export function renderProject(packageRoot:string,options:CreateOptions):Map<string,Buffer>{
   const core=join(packageRoot,'templates','starter');
   const sources=new Map(listFiles(core).map(path=>[relativeFile(core,path),path]));
-  const storybook=options.modules.includes('storybook');
-  if(storybook){
-    const overlay=join(packageRoot,'templates','storybook');
+  const storybook=options.modules.includes('storybook'),pwa=options.modules.includes('pwa');
+  for(const module of options.modules){
+    if(module==='core')continue;
+    const overlay=join(packageRoot,'templates',module);
     for(const path of listFiles(overlay)){
       const relative=relativeFile(overlay,path);
-      if(sources.has(relative)&&relative!=='package-lock.template')throw Error('Unexpected module overlay collision.');
+      if(sources.has(relative)&&!(module==='storybook'&&relative==='package-lock.template'))throw Error('Unexpected module overlay collision.');
       sources.set(relative,path);
     }
   }
@@ -23,9 +25,14 @@ export function renderProject(packageRoot:string,options:CreateOptions):Map<stri
     files.set(path,data);
   };
   for(const [original,path] of sources){
+    if(pwa&&/^apps\/web\/public\/pwa-icon-(192|512)\.png\.base64$/u.test(original)){
+      add(original.slice(0,-'.base64'.length),pwaIcon(original,readFileSync(path,'utf8')));
+      continue;
+    }
     const file=original==='gitignore.template'?'.gitignore':original==='package-lock.template'?'package-lock.json':original;
     const raw=readFileSync(path,'utf8').replaceAll('__PROJECT_NAME__',options.name);
-    add(file,Buffer.from(storybook?storybookManifest(file,raw):raw));
+    const catalog=storybook?storybookManifest(file,raw):raw;
+    add(file,Buffer.from(pwa?pwaManifest(file,catalog):catalog));
   }
   for(const [file,data] of freshStandards(join(packageRoot,'standards')))add(file,data);
   add('.full-saas/project.json',Buffer.from(JSON.stringify({schemaVersion:1,name:options.name,modules:options.modules},null,2)+'\n'));

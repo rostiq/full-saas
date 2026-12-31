@@ -1,0 +1,11 @@
+# Optional integration matrix (source, FS-09)
+
+Only actual selectable modules are accepted by the versioned creation configuration. Do not infer runtime integrations from future roadmap items or integration checklists. Published npm is separate from GitHub source.
+
+| Module | Status in source | Prerequisite | Behavior / limits |
+| --- | --- | --- | --- |
+| Storybook | Implemented | Core | Isolated component catalog, dev dependencies only when selected; local build, no account. |
+| PWA | Implemented in source | Core | Manifest, original icons and secure built worker, online data only; generic offline navigation, no storage/queue. No dependencies or provider account. Can combine with Storybook, which retains its own lock overlay. |
+| Google OAuth, teams/multi-tenancy, billing, real external email, storage, analytics, webhooks, API keys, feature flags, AI, notification center, admin approval, 2FA | Planned; not selectable | Reviewed per future module | Real external providers must be separately configured and verified, with explicit free-tier/cost and security review. No fake activation or automatic provisioning. |
+
+The built-in local identity/email mailbox and account administrator role controls are existing core features; optional real external delivery and approval policies remain separate. Existing-project dependency/schema changes require explicit migration review; no auto-overwriting existing code.

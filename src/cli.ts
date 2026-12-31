@@ -17,7 +17,7 @@ const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const help = `FullSaaS ${version} — from zero to production
 
 Usage:
-  full-saas <project-name> [--no-install] [--storybook|--modules core,storybook]
+  full-saas <project-name> [--no-install] [--storybook|--modules core,storybook,pwa]
   full-saas create [project-name] [--config file.json] [--yes|--interactive] [--dry-run [--json]]
   full-saas init                 Install engineering standards without replacing files
   full-saas doctor               Inspect project setup (does not execute project code)
@@ -32,7 +32,7 @@ Usage:
   full-saas --version | --help
 
 Creation uses npm workspaces, Node 22.14+, React, Vite, Hono, D1 and a locked dependency tree.
-Pass --storybook to include an isolated UI catalog and accessibility addon.
+Pass --storybook for an isolated UI catalog; --modules storybook,pwa also includes optional PWA support.
 No cloud resources, account, secrets or payments are created.
 `;
 
