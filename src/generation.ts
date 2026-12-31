@@ -6,6 +6,7 @@ import { freshStandards } from './standards.js';
 import { storybookManifest } from './storybook.js';
 import { pwaManifest,pwaIcon } from './pwa.js';
 import { featureFlagsManifest } from './feature-flags.js';
+import { notificationsManifest } from './notifications.js';
 
 export function renderProject(packageRoot:string,options:CreateOptions):Map<string,Buffer>{
   const core=join(packageRoot,'templates','starter');
@@ -34,7 +35,8 @@ export function renderProject(packageRoot:string,options:CreateOptions):Map<stri
     const raw=readFileSync(path,'utf8').replaceAll('__PROJECT_NAME__',options.name);
     const catalog=storybook?storybookManifest(file,raw):raw;
     const web=pwa?pwaManifest(file,catalog):catalog;
-    add(file,Buffer.from(options.modules.includes('feature-flags')?featureFlagsManifest(file,web):web));
+    const flags=options.modules.includes('feature-flags')?featureFlagsManifest(file,web):web;
+    add(file,Buffer.from(options.modules.includes('notifications')?notificationsManifest(file,flags):flags));
   }
   for(const [file,data] of freshStandards(join(packageRoot,'standards')))add(file,data);
   add('.full-saas/project.json',Buffer.from(JSON.stringify({schemaVersion:1,name:options.name,modules:options.modules},null,2)+'\n'));

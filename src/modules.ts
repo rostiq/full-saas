@@ -1,10 +1,11 @@
-export type ModuleId='core'|'storybook'|'pwa'|'feature-flags';
+export type ModuleId='core'|'storybook'|'pwa'|'feature-flags'|'notifications';
 type ModuleDefinition={requires:readonly ModuleId[];conflicts:readonly ModuleId[];kind:'core'|'overlay';label:string};
 export const moduleManifest:Readonly<Record<ModuleId,ModuleDefinition>>={
   core:{kind:'core',requires:[],conflicts:[],label:'Core'},
   storybook:{kind:'overlay',requires:['core'],conflicts:[],label:'Storybook'},
   pwa:{kind:'overlay',requires:['core'],conflicts:[],label:'PWA (installable web app)'},
   'feature-flags':{kind:'overlay',requires:['core'],conflicts:[],label:'Feature flags'},
+  notifications:{kind:'overlay',requires:['core'],conflicts:[],label:'Notification center'},
 };
 export function resolveModules(requested:readonly unknown[]):ModuleId[]{
   const explicit=new Set<ModuleId>();
