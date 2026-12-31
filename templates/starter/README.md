@@ -15,7 +15,7 @@ Open http://127.0.0.1:5173. Local D1 migrations run before development starts. N
 
 ## Appearance and language
 
-Use the header controls to choose English or Ukrainian and light, dark or system theme. Preferences are stored in this browser; no account or API is required. The app initializes the saved preference before rendering. Customize semantic colors in packages/ui/src/theme.css and translated strings in apps/web/src/features/preferences/messages.ts.
+Use the header controls to choose English or Ukrainian and light, dark or system theme. Preferences are stored in this browser; no account or API is required. The app initializes the saved preference before rendering. Edit packages/ui/src/brand.ts to customize the displayed name, optional local logo path, light/dark action colors and removable FullSaaS credit. Keep accessible contrast between each action color and its foreground; the same brand applies to the app and optional Storybook. Other semantic tokens live in packages/ui/src/theme.css; translated strings live in apps/web/src/features/preferences/messages.ts. The initial HTML title is the generated project name until the app loads.
 
 ## Structure
 

@@ -1,6 +1,6 @@
 import type { Locale, Theme } from './preferences';
 const en = {
-  skip: 'Skip to content', apiContract: 'API contract', language: 'Language', theme: 'Theme',
+  builtWith: 'Built with', skip: 'Skip to content', apiContract: 'API contract', language: 'Language', theme: 'Theme',
   light: 'Light', dark: 'Dark', system: 'System',
   workspace: 'Your workspace', intro: 'Monitor your starter application and check that your API and database are connected.',
   next: 'Next steps', journey: 'Define your first user journey.', reuse: 'Reuse the shared UI and add your feature.',
@@ -10,7 +10,7 @@ const en = {
 };
 export type Messages = typeof en;
 const uk: Messages = {
-  skip: 'Перейти до вмісту', apiContract: 'Контракт API', language: 'Мова', theme: 'Тема',
+  builtWith: 'Створено за допомогою', skip: 'Перейти до вмісту', apiContract: 'Контракт API', language: 'Мова', theme: 'Тема',
   light: 'Світла', dark: 'Темна', system: 'Системна',
   workspace: 'Ваш робочий простір', intro: 'Стежте за станом застосунку та перевіряйте підключення API й бази даних.',
   next: 'Наступні кроки', journey: 'Визначте перший сценарій користувача.', reuse: 'Використайте спільні компоненти та додайте свою функцію.',
