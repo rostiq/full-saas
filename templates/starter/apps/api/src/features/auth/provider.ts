@@ -13,6 +13,9 @@ export function createLocalAuthProvider({db,secret,recovery}:ProviderConfig){
     database:db, baseURL:localAuthOrigin, secret,
     trustedOrigins:[localAuthOrigin],
     telemetry:{enabled:false},logger:{disabled:true},
+    // Non-API errors must reach the guarded application boundary; otherwise
+    // the provider's router can print raw exception data despite disabled logger.
+    onAPIError:{throw:true},
     advanced:{useSecureCookies:false,ipAddress:{ipAddressHeaders:['x-full-saas-local-peer']}},
     // The D1 credential trigger revokes sessions atomically with the guarded
     // password write, rather than deleting sessions before an unproven write.
