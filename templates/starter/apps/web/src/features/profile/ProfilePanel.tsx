@@ -1,5 +1,5 @@
 import { useCallback,useEffect,useRef,useState,type FormEvent,type ChangeEvent } from 'react';
-import { Card,Button,TextField,Notice,LoadingState,ErrorState } from '@full-saas/ui';
+import { Card,Button,TextField,Notice,Toast,LoadingState,ErrorState } from '@full-saas/ui';
 import { profileUpdateSchema,type Profile,type Preferences,type Locale,type Theme } from '@full-saas/contracts';
 import { readProfile,saveProfile,type Failure } from '../auth/api';
 import type { AuthMessages } from '../auth/messages';
@@ -16,7 +16,7 @@ function ProfileEditor({mode,copy,authCopy,preferences,onSaved,onDenied,profile,
   const [name,setName]=useState(profile.user.name),[draft,setDraft]=useState(profile.preferences??preferences);
   const [revision,setRevision]=useState(profile.revision),[busy,setBusy]=useState(false);
   const [error,setError]=useState<Failure|null>(null),[saved,setSaved]=useState(false);
-  const inFlight=useRef(false);
+  const inFlight=useRef(false),saveButton=useRef<HTMLButtonElement>(null);
   function locale(value:Locale){setDraft(current=>({...current,locale:value}));setSaved(false)}
   function theme(value:Theme){setDraft(current=>({...current,theme:value}));setSaved(false)}
   async function submit(event:FormEvent<HTMLFormElement>){
@@ -34,6 +34,7 @@ function ProfileEditor({mode,copy,authCopy,preferences,onSaved,onDenied,profile,
   }
   function handleSubmit(event:FormEvent<HTMLFormElement>){void submit(event)}
   function changeName(event:ChangeEvent<HTMLInputElement>){setName(event.target.value);setSaved(false)}
+  function dismissSaved(){setSaved(false)}
   const avatar=initials(name);
   const heading=mode==='profile'?copy.profileTitle:copy.settings;
   return <Card aria-labelledby="profile-editor-heading">
@@ -45,10 +46,10 @@ function ProfileEditor({mode,copy,authCopy,preferences,onSaved,onDenied,profile,
         <TextField id="profile-name" label={authCopy.name} value={name} onChange={changeName} required maxLength={80} autoComplete="name" error={error==='invalid'?authCopy.invalid:undefined}/>
         <div><p className="font-semibold">{copy.verifiedEmail}</p><p className="break-all text-subtle">{profile.user.email}</p></div>
       </>:<PreferenceControls copy={copy} preferences={draft} onLocale={locale} onTheme={theme}/>}
-      {saved&&<Notice tone="positive">{copy.saved}</Notice>}
+      {saved&&<Toast dismissLabel={copy.dismissNotification} onDismiss={dismissSaved} returnFocus={saveButton}>{copy.saved}</Toast>}
       {error&&!(mode==='profile'&&error==='invalid')&&<Notice tone="negative">{authCopy[error]}</Notice>}
       {error==='conflict'&&<Button variant="secondary" onClick={reload}>{copy.refresh}</Button>}
-      <Button type="submit" disabled={busy}>{busy?authCopy.busy:copy.save}</Button>
+      <Button ref={saveButton} type="submit" disabled={busy}>{busy?authCopy.busy:copy.save}</Button>
     </form>
   </Card>;
 }

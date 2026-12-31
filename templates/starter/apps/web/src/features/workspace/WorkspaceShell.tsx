@@ -1,6 +1,6 @@
 import { useEffect,useRef,useState,type ReactNode } from 'react';
-import { Menu,X } from 'lucide-react';
-import { Button,Card,EmptyState } from '@full-saas/ui';
+import { Menu } from 'lucide-react';
+import { Button,Card,EmptyState,Dialog } from '@full-saas/ui';
 import type { Health } from '@full-saas/contracts';
 import type { Messages } from '../preferences/messages';
 import { StatusCard } from '../status/SystemStatus';
@@ -14,25 +14,21 @@ function Navigation({copy,route,canAdmin,onNavigate}:{copy:Messages;route:Worksp
   </nav>;
 }
 function MobileNavigation({copy,route,canAdmin}:{copy:Messages;route:WorkspaceRoute;canAdmin:boolean}){
-  const dialog=useRef<HTMLDialogElement>(null);
   const [open,setOpen]=useState(false);
   const trigger=useRef<HTMLButtonElement>(null);
-  function openDrawer(){dialog.current?.showModal();setOpen(true)}
-  function closeDrawer(){dialog.current?.close()}
-  function closed(){setOpen(false);trigger.current?.focus()}
+  function openDrawer(){setOpen(true)}
+  function closeDrawer(){setOpen(false)}
   useEffect(()=>{
     const wide=window.matchMedia('(min-width: 48rem)');
-    function resize(){if(wide.matches)dialog.current?.close()}
+    function resize(){if(wide.matches)closeDrawer()}
     wide.addEventListener('change',resize);
     return ()=>wide.removeEventListener('change',resize);
   },[]);
   return <div className="md:hidden">
     <Button ref={trigger} variant="secondary" onClick={openDrawer} aria-expanded={open} aria-controls="workspace-drawer"><Menu size={18} aria-hidden="true"/>{copy.openMenu}</Button>
-    <dialog ref={dialog} onClose={closed} id="workspace-drawer" aria-labelledby="drawer-title" className="m-0 h-full max-h-none w-[min(18rem,100%)] max-w-none border-r border-line bg-surface p-5 text-ink backdrop:bg-black/50">
-      <div className="mb-5 flex items-center justify-between gap-3"><h2 id="drawer-title" className="font-semibold">{copy.dashboardNav}</h2>
-        <Button variant="secondary" onClick={closeDrawer} aria-label={copy.closeMenu}><X size={18} aria-hidden="true"/></Button></div>
+    <Dialog open={open} onDismiss={closeDrawer} title={copy.dashboardNav} closeLabel={copy.closeMenu} variant="drawer" id="workspace-drawer" returnFocus={trigger}>
       <Navigation copy={copy} route={route} canAdmin={canAdmin} onNavigate={closeDrawer}/>
-    </dialog>
+    </Dialog>
   </div>;
 }
 export function WorkspaceShell({copy,health,onRefresh,route,content,canAdmin}:{copy:Messages;health:Health;onRefresh:()=>void;route:WorkspaceRoute;content?:ReactNode;canAdmin:boolean}){

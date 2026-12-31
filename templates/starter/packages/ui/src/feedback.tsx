@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode,RefObject } from 'react';
 import { Button } from './button';
 import { Card } from './card';
 type Tone='positive'|'negative'|'neutral';
@@ -21,7 +21,16 @@ export function ErrorState({message,retryLabel,onRetry}:{message:string;retryLab
   return <Card><Notice tone="negative">{message}</Notice>
     {retryLabel&&onRetry&&<Button className="mt-3" variant="secondary" onClick={onRetry}>{retryLabel}</Button>}</Card>;
 }
-export function ProblemState({title,description,action}:{title:string;description?:string;action?:ReactNode}){
-  return <Card className="max-w-xl"><h1 className="break-words text-2xl font-bold">{title}</h1>
+export function ProblemState({title,description,action,code}:{title:string;description?:string;action?:ReactNode;code?:403|404|500}){
+  return <Card className="max-w-xl">{code&&<p className="text-sm font-semibold text-subtle">{code}</p>}<h1 className="break-words text-2xl font-bold">{title}</h1>
     {description&&<p className="mt-3 break-words text-subtle">{description}</p>}{action&&<div className="mt-4">{action}</div>}</Card>;
+}
+
+/** Non-blocking, dismissible feedback; no timer that could hide an unread result. */
+export function Toast({children,dismissLabel,onDismiss,tone='positive',returnFocus}:{children:ReactNode;dismissLabel:string;onDismiss:()=>void;tone?:Tone;returnFocus?:RefObject<HTMLElement|null>}){
+  function dismiss(){onDismiss();returnFocus?.current?.focus()}
+  return <div className="pointer-events-none fixed bottom-4 start-4 end-4 z-40 flex items-center gap-2 rounded-panel border border-line bg-surface p-2 shadow-lg sm:start-auto sm:max-w-sm">
+    <Notice tone={tone} className="min-w-0 flex-1">{children}</Notice>
+    <Button variant="secondary" className="pointer-events-auto" aria-label={dismissLabel} onClick={dismiss}><span aria-hidden="true">×</span></Button>
+  </div>;
 }

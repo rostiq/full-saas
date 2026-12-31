@@ -85,6 +85,9 @@ test('real local identity, recovery, settings, scoped administration and accessi
   await page.getByRole('button',{name:'Save changes'}).click();
   await expect(page.getByRole('status')).toContainText('Changes saved');
   await expect(page.getByRole('banner').getByText('Synthetic Updated',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Dismiss notification'}).click();
+  await expect(page.getByRole('status')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Save changes'})).toBeFocused();
   await page.goto('/app/settings');
   const account=page.getByRole('form',{name:'Account settings'});
   await account.getByRole('combobox',{name:'Language'}).selectOption('uk');
@@ -132,10 +135,14 @@ test('real local identity, recovery, settings, scoped administration and accessi
   await expect(page).toHaveURL(/\/app$/);
   await expect(page.getByText('Synthetic Updated',{exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  await page.goto('/app/unknown-page');
+  await expect(page.getByRole('heading',{name:'Page not found.'})).toBeVisible();
+  await expect(page.getByText('404',{exact:true})).toBeVisible();
   // Ordinary verified account cannot access the direct admin route. Only the
   // existing explicitly authorized local operator CLI grants the first role.
   await page.goto('/app/admin');
   await expect(page.getByRole('heading',{name:'Administrator access is required.'})).toBeVisible();
+  await expect(page.getByText('403',{exact:true})).toBeVisible();
   if(testInfo.project.name==='mobile')await page.getByRole('button',{name:'Open navigation'}).click();
   await expect(page.getByRole('link',{name:'Users',exact:true})).toHaveCount(0);
   if(testInfo.project.name==='mobile')await page.keyboard.press('Escape');
@@ -169,7 +176,17 @@ test('real local identity, recovery, settings, scoped administration and accessi
     await expect(page.getByRole('heading',{name:'Synthetic Member'})).toBeVisible();
     const card=page.getByRole('form',{name:'Synthetic Member'});
     await card.getByRole('combobox',{name:'Role — '+secondEmail}).selectOption('admin');
-    await card.getByRole('button',{name:'Save changes'}).click();
+    const saveAccess=card.getByRole('button',{name:'Save changes'});
+    await saveAccess.click();
+    const confirm=page.getByRole('dialog',{name:'Confirm access change'});
+    await expect(confirm).toBeVisible();
+    await expect(confirm.getByRole('button',{name:'Cancel'})).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(confirm).toHaveCount(0);
+    await expect(saveAccess).toBeFocused();
+    expect((await member.request.get('/api/app/admin/users')).status()).toBe(403);
+    await saveAccess.click();
+    await confirm.getByRole('button',{name:'Confirm change'}).click();
     await expect(card.getByRole('status')).toContainText('Changes saved');
     await member.goto('/app/admin');
     await expect(member.getByRole('heading',{name:'User administration'})).toBeVisible();
@@ -177,7 +194,10 @@ test('real local identity, recovery, settings, scoped administration and accessi
     expect(adminAxe.violations).toEqual([]);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
     await card.getByRole('combobox',{name:'Account state — '+secondEmail}).selectOption('suspended');
-    await card.getByRole('button',{name:'Save changes'}).click();
+    await saveAccess.click();
+    await expect(confirm).toBeVisible();
+    await expect(confirm).toContainText('Synthetic Member — Administrator · Suspended');
+    await confirm.getByRole('button',{name:'Confirm change'}).click();
     await expect(card.getByRole('status')).toContainText('Changes saved');
     await member.reload();
     await expect(member.getByRole('heading',{name:'Sign in to your workspace'})).toBeVisible();

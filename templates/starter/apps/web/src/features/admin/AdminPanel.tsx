@@ -1,5 +1,5 @@
 import { useCallback,useEffect,useRef,useState,type FormEvent,type ChangeEvent } from 'react';
-import { Button,Card,Select,Notice,LoadingState,ErrorState,EmptyState } from '@full-saas/ui';
+import { Button,Card,Select,Notice,ConfirmDialog,LoadingState,ErrorState,EmptyState } from '@full-saas/ui';
 import { accountRoles,accountStates,type AdminUser,type AdminUserPage,type AdminAccessUpdate } from '@full-saas/contracts';
 import { readAdminUsers,saveAdminAccess,type Failure } from '../auth/api';
 import type { AuthMessages } from '../auth/messages';
@@ -9,13 +9,18 @@ type Role=AdminUser['role'];
 type AccountState=AdminUser['state'];
 type DirectoryState={kind:'loading'}|{kind:'error';reason:Failure}|{kind:'ready';page:AdminUserPage};
 type UserProps={user:AdminUser;ownId:string;copy:Messages;authCopy:AuthMessages;onUpdated:(user:AdminUser)=>void;onFailure:(reason:Failure)=>void};
+function accessChangeDisabled(busy:boolean,user:AdminUser,role:Role,state:AccountState){
+  return busy||(role===user.role&&state===user.state)||(role==='admin'&&state==='active'&&!user.emailVerified);
+}
+function isDestructive(user:AdminUser,role:Role,state:AccountState){return state==='suspended'||(user.role==='admin'&&role==='member')}
 function AccountEditor({user,ownId,copy,authCopy,onUpdated,onFailure}:UserProps){
   const [role,setRole]=useState<Role>(user.role),[state,setState]=useState<AccountState>(user.state);
-  const [busy,setBusy]=useState(false),[saved,setSaved]=useState(false);
+  const [busy,setBusy]=useState(false),[saved,setSaved]=useState(false),[confirm,setConfirm]=useState(false);
+  const roleInput=useRef<HTMLSelectElement>(null),saveButton=useRef<HTMLButtonElement>(null);
   const inFlight=useRef(false),mounted=useRef(false);
   useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false}},[]);
   const operation=useRef<AdminAccessUpdate|null>(null);
-  const disabled=busy||(role===user.role&&state===user.state)||(role==='admin'&&state==='active'&&!user.emailVerified);
+  const disabled=accessChangeDisabled(busy,user,role,state);
   const own=user.id===ownId;
   const name=own?copy.selfAccount:copy[user.role]+' · '+copy[user.state];
   function changeRole(event:ChangeEvent<HTMLSelectElement>){
@@ -26,9 +31,13 @@ function AccountEditor({user,ownId,copy,authCopy,onUpdated,onFailure}:UserProps)
     const value=accountStates.find(item=>item===event.target.value);
     if(value){setState(value);operation.current=null;setSaved(false)}
   }
-  async function submit(event:FormEvent<HTMLFormElement>){
+  function requestConfirmation(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
-    if(disabled||own||inFlight.current)return;
+    if(!disabled&&!own&&!inFlight.current)setConfirm(true);
+  }
+  function dismissConfirmation(){if(!inFlight.current)setConfirm(false)}
+  async function submit(){
+    if(!confirm||disabled||own||inFlight.current)return;
     inFlight.current=true;setBusy(true);setSaved(false);
     const input=operation.current??{userId:user.id,role,state,expectedRevision:user.revision,operationId:crypto.randomUUID()};
     operation.current=input;
@@ -38,9 +47,11 @@ function AccountEditor({user,ownId,copy,authCopy,onUpdated,onFailure}:UserProps)
       if(!reply.ok){onFailure(reply.reason);return}
       operation.current=null;setRole(reply.data.role);setState(reply.data.state);setSaved(true);onUpdated(reply.data);
     }catch{if(mounted.current)onFailure('unavailable')}
-    finally{inFlight.current=false;if(mounted.current)setBusy(false)}
+    finally{inFlight.current=false;if(mounted.current){setBusy(false);setConfirm(false)}}
   }
-  function handleSubmit(event:FormEvent<HTMLFormElement>){void submit(event)}
+  function confirmChange(){void submit()}
+  const proposed=copy.confirmAccessDetail+' '+user.name+' — '+copy[role]+' · '+copy[state];
+  const destructive=isDestructive(user,role,state);
   const roleLabel=copy.accountRole+' — '+user.email,stateLabel=copy.accountState+' — '+user.email;
   const label=user.id+'-account';
   const roleOptions=accountRoles.map(value=><option key={value} value={value}>{copy[value]}</option>);
@@ -50,12 +61,14 @@ function AccountEditor({user,ownId,copy,authCopy,onUpdated,onFailure}:UserProps)
     <p className="break-all text-sm text-subtle">{user.email}</p>
     <p className="mt-2 text-sm text-subtle">{name}</p>
     {!user.emailVerified&&<p className="text-sm text-subtle">{copy.unverified}</p>}
-    {!own&&<form aria-labelledby={label} onSubmit={handleSubmit} className="mt-3 grid gap-3 sm:grid-cols-2">
-      <label className="min-w-0 text-sm">{copy.accountRole}<Select aria-label={roleLabel} className="w-full mt-1" value={role} onChange={changeRole} disabled={busy}>{roleOptions}</Select></label>
+    {!own&&<form aria-labelledby={label} onSubmit={requestConfirmation} className="mt-3 grid gap-3 sm:grid-cols-2">
+      <label className="min-w-0 text-sm">{copy.accountRole}<Select ref={roleInput} aria-label={roleLabel} className="w-full mt-1" value={role} onChange={changeRole} disabled={busy}>{roleOptions}</Select></label>
       <label className="min-w-0 text-sm">{copy.accountState}<Select aria-label={stateLabel} className="w-full mt-1" value={state} onChange={changeState} disabled={busy}>{stateOptions}</Select></label>
-      <Button type="submit" disabled={disabled}>{busy?authCopy.busy:copy.save}</Button>
+      <Button ref={saveButton} type="submit" disabled={disabled}>{busy?authCopy.busy:copy.save}</Button>
       {saved&&<Notice tone="positive" className="self-center text-sm">{copy.saved}</Notice>}
     </form>}
+    {!own&&<ConfirmDialog open={confirm} busy={busy} title={copy.confirmAccess} description={proposed} destructive={destructive}
+      closeLabel={copy.closeDialog} confirmLabel={busy?authCopy.busy:copy.confirm} cancelLabel={copy.cancel} onDismiss={dismissConfirmation} onConfirm={confirmChange} fallbackFocus={roleInput} returnFocus={saveButton}/>}
   </Card>;
 }
 interface Props{ownId:string;copy:Messages;authCopy:AuthMessages;onDenied:()=>void}
