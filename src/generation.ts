@@ -11,6 +11,7 @@ import { storageManifest } from './storage.js';
 import { apiKeysManifest } from './api-keys.js';
 import { analyticsManifest } from './analytics.js';
 import { webhooksManifest } from './webhooks.js';
+import { googleManifest } from './google.js';
 
 export function renderProject(packageRoot:string,options:CreateOptions):Map<string,Buffer>{
   const core=join(packageRoot,'templates','starter');
@@ -44,7 +45,8 @@ export function renderProject(packageRoot:string,options:CreateOptions):Map<stri
     const storage=options.modules.includes('storage')?storageManifest(file,notifications):notifications;
     const keys=options.modules.includes('api-keys')?apiKeysManifest(file,storage):storage;
     const analytics=options.modules.includes('analytics')?analyticsManifest(file,keys):keys;
-    add(file,Buffer.from(options.modules.includes('webhooks')?webhooksManifest(file,analytics):analytics));
+    const webhooks=options.modules.includes('webhooks')?webhooksManifest(file,analytics):analytics;
+    add(file,Buffer.from(options.modules.includes('google')?googleManifest(file,webhooks):webhooks));
   }
   for(const [file,data] of freshStandards(join(packageRoot,'standards')))add(file,data);
   add('.full-saas/project.json',Buffer.from(JSON.stringify({schemaVersion:1,name:options.name,modules:options.modules},null,2)+'\n'));

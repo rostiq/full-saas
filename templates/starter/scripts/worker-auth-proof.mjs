@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomBytes,randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync,readdirSync } from 'node:fs';
 import { Miniflare } from 'miniflare';
 import { bootstrapQuery } from './local-admin-bootstrap-query.mjs';
 
@@ -22,7 +22,11 @@ const post=(route,body,headers={})=>mf.dispatchFetch(prefix+route,{
 });
 try{
   const db=await mf.getD1Database('DB','generated-auth-worker-proof');
-  for(const file of ['0001_init.sql','0002_auth.sql','0003_recovery.sql','0004_first_administrator.sql','0005_profile_preferences.sql','0006_account_access.sql']){
+  const required=['0001_init.sql','0002_auth.sql','0003_recovery.sql','0004_first_administrator.sql','0005_profile_preferences.sql','0006_account_access.sql'];
+  const migrations=readdirSync('apps/api/migrations').filter(name=>/^\d{4}_.+\.sql$/u.test(name)).sort();
+  assert.ok(required.every(file=>migrations.includes(file)),'core migrations are present');
+  // Exercise the selected generated application schema, including all optional migration guards.
+  for(const file of migrations){
     const source=readFileSync('apps/api/migrations/'+file,'utf8'),separator=source.includes('-- statement-breakpoint')?'-- statement-breakpoint':';';
     for(const stmt of source.split(separator).map(s=>s.trim()).filter(Boolean))await db.prepare(stmt).run();
   }
