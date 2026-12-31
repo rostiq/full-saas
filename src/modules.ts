@@ -1,4 +1,4 @@
-export type ModuleId='core'|'storybook'|'pwa'|'feature-flags'|'notifications'|'storage'|'api-keys';
+export type ModuleId='core'|'storybook'|'pwa'|'feature-flags'|'notifications'|'storage'|'api-keys'|'analytics';
 type ModuleDefinition={requires:readonly ModuleId[];conflicts:readonly ModuleId[];kind:'core'|'overlay';label:string};
 export const moduleManifest:Readonly<Record<ModuleId,ModuleDefinition>>={
   core:{kind:'core',requires:[],conflicts:[],label:'Core'},
@@ -8,6 +8,7 @@ export const moduleManifest:Readonly<Record<ModuleId,ModuleDefinition>>={
   notifications:{kind:'overlay',requires:['core'],conflicts:[],label:'Notification center'},
   storage:{kind:'overlay',requires:['core'],conflicts:[],label:'Private small-file storage'},
   'api-keys':{kind:'overlay',requires:['core'],conflicts:[],label:'Scoped API keys'},
+  analytics:{kind:'overlay',requires:['core'],conflicts:[],label:'Local usage analytics'},
 };
 export function resolveModules(requested:readonly unknown[]):ModuleId[]{
   const explicit=new Set<ModuleId>();

@@ -1,0 +1,11 @@
+import { z } from 'zod';
+export const analyticsWindowDays=30;
+export const analyticsMaxCount=1_000_000_000;
+export const analyticsDayMs=86_400_000;
+export const analyticsMetrics=['workspaceReads','profileReads','profileUpdates'] as const;
+export type AnalyticsMetric=typeof analyticsMetrics[number];
+const count=z.number().int().min(0).max(analyticsMaxCount);
+const day=z.number().int().min(0).max(100_000_000);
+export const analyticsDaySchema=z.object({day,workspaceReads:count,profileReads:count,profileUpdates:count}).strict();
+export const analyticsSummarySchema=z.object({throughDay:day,days:z.array(analyticsDaySchema).max(analyticsWindowDays)}).strict();
+export type AnalyticsSummary=z.infer<typeof analyticsSummarySchema>;
