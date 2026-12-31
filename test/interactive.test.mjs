@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { parseCreation,completeCreation } from '../dist/create-options.js';
 import { promptCreation } from '../dist/interactive.js';
+import { moduleManifest } from '../dist/modules.js';
+const optionalCount=Object.keys(moduleManifest).length-1;
 import { renderProject,generationReport } from '../dist/generation.js';
 
 const packageRoot=fileURLToPath(new URL('../',import.meta.url));
@@ -20,12 +22,12 @@ function questions(answers){
   }};
 }
 test('interactive selections and flags render exactly the same deterministic plan',async()=>{
-  const prompts=questions(['my-app','yes','no','no','no','no','no','no','no','no','no','no','no']);
+  const prompts=questions(['my-app','yes',...Array(optionalCount).fill('no')]);
   const interactive=await promptCreation(parseCreation(['--interactive','--dry-run','--json']),prompts.ask);
   const noninteractive=completeCreation(parseCreation(['my-app','--storybook','--no-install','--yes','--dry-run','--json']));
   assert.deepEqual(interactive,noninteractive);
   assert.deepEqual(generationReport(interactive,renderProject(packageRoot,interactive)),generationReport(noninteractive,renderProject(packageRoot,noninteractive)));
-  assert.equal(prompts.labels.length,13);
+  assert.equal(prompts.labels.length,optionalCount+2);
 });
 test('preset values are not prompted and create requires explicit confirmation',async()=>{
   const prompts=questions(['yes']);
@@ -38,7 +40,7 @@ test('preset values are not prompted and create requires explicit confirmation',
   }
 });
 test('defaults and invalid answers use the same validated choices',async()=>{
-  const selected=await promptCreation(parseCreation(['--interactive','--dry-run']),questions(['sample-app','','','','','','','','','','','','']).ask);
+  const selected=await promptCreation(parseCreation(['--interactive','--dry-run']),questions(['sample-app',...Array(optionalCount+1).fill('')]).ask);
   assert.deepEqual(selected,completeCreation(parseCreation(['sample-app','--dry-run'])));
   await assert.rejects(promptCreation(parseCreation(['--interactive','--dry-run']),questions(['../escape']).ask),/project name/);
   await assert.rejects(promptCreation(parseCreation(['--interactive','--dry-run']),questions(['sample-app','maybe']).ask),/Answer yes or no/);

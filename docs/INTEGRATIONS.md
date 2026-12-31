@@ -15,6 +15,7 @@ Only actual selectable modules are accepted by the versioned creation configurat
 | Google OAuth | Implemented in source | Core | Explicit opt-in local OIDC flow, verified subject, no implicit email linking, atomic session fence, no provider token retention, migration 0012. No live Google activation. |
 | Multi-tenancy | Implemented in source | Core | Explicit tenant owner and membership, scoped tenant notes and bounded lists, migration 0013. Personal and operational modules remain separate. |
 | Teams | Implemented in source | Multi-tenant | Owner-only invitations, exact verified email and revision-bound acceptance, retained membership transitions, migration 0014. No external delivery. |
-| Billing, real external email, AI, admin approval, 2FA | Planned; not selectable | Reviewed per future module | Real external providers must be separately configured and verified, with explicit free-tier/cost and security review. No fake activation or automatic provisioning. |
+| Administrator approval | Implemented in source | Core | New accounts pending, explicit verified operator bootstrap and audited admin activation using existing single access model, migration 0015. |
+| Billing, real external email, AI, 2FA | Planned; not selectable | Reviewed per future module | Real external providers must be separately configured and verified, with explicit free-tier/cost and security review. No fake activation or automatic provisioning. |
 
 The built-in local identity/email mailbox and account administrator role controls are existing core features; optional real external delivery and approval policies remain separate. Existing-project dependency/schema changes require explicit migration review; no auto-overwriting existing code.

@@ -1,4 +1,4 @@
-export type ModuleId='core'|'storybook'|'pwa'|'feature-flags'|'notifications'|'storage'|'api-keys'|'analytics'|'webhooks'|'google'|'multi-tenant'|'teams';
+export type ModuleId='core'|'storybook'|'pwa'|'feature-flags'|'notifications'|'storage'|'api-keys'|'analytics'|'webhooks'|'google'|'multi-tenant'|'teams'|'approval';
 type ModuleDefinition={requires:readonly ModuleId[];conflicts:readonly ModuleId[];kind:'core'|'overlay';label:string};
 export const moduleManifest:Readonly<Record<ModuleId,ModuleDefinition>>={
   core:{kind:'core',requires:[],conflicts:[],label:'Core'},
@@ -13,6 +13,7 @@ export const moduleManifest:Readonly<Record<ModuleId,ModuleDefinition>>={
   google:{kind:'overlay',requires:['core'],conflicts:[],label:'Google sign-in'},
   'multi-tenant':{kind:'overlay',requires:['core'],conflicts:[],label:'Isolated tenant workspaces'},
   teams:{kind:'overlay',requires:['multi-tenant'],conflicts:[],label:'Workspace teams and invitations'},
+  approval:{kind:'overlay',requires:['core'],conflicts:[],label:'Administrator approval'},
 };
 export function resolveModules(requested:readonly unknown[]):ModuleId[]{
   const explicit=new Set<ModuleId>();
