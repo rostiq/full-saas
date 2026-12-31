@@ -61,3 +61,19 @@ test('render failure exposes a safe recovery state without exception details',as
   const result=await new AxeBuilder({page}).include('#storybook-root').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
   expect(result.violations).toEqual([]);
 });
+
+test('semantic shared table supports localized sort controls and keyboard scrolling',async({page})=>{
+  await page.goto('/iframe.html?id=ui-datatable--directory&viewMode=story&globals=a11y.manual:!true');
+  const table=page.getByRole('table',{name:'Приклад таблиці'});
+  await expect(table.getByRole('row')).toHaveCount(3);
+  const column=table.getByRole('columnheader',{name:'Назва запису'});
+  await expect(column).toHaveAttribute('aria-sort','ascending');
+  const region=page.getByRole('region',{name:'Приклад таблиці'});
+  await region.focus();await expect(region).toBeFocused();
+  const sort=column.getByRole('button');
+  await sort.focus();await page.keyboard.press('Enter');
+  await expect(column).toHaveAttribute('aria-sort','descending');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  const result=await new AxeBuilder({page}).include('#storybook-root').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  expect(result.violations).toEqual([]);
+});
