@@ -5,17 +5,19 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { listFiles, readIfExists, relativeFile, writeNew } from './files.js';
 import { installStandards } from './standards.js';
+import { storybookManifest } from './storybook.js';
 
 const packageRoot = fileURLToPath(new URL('../', import.meta.url));
 const templates = join(packageRoot, 'templates', 'starter');
 const standards = join(packageRoot, 'standards');
+const storybookTemplates = join(packageRoot, 'templates', 'storybook');
 const version = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8')).version as string;
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const help = `FullSaaS ${version} — from zero to production
 
 Usage:
-  full-saas <project-name> [--no-install]
-  full-saas create <project-name> [--no-install]
+  full-saas <project-name> [--no-install] [--storybook]
+  full-saas create <project-name> [--no-install] [--storybook]
   full-saas init                 Install engineering standards without replacing files
   full-saas doctor               Inspect project setup (does not execute project code)
   full-saas verify               Run the project's npm run verify and test:e2e scripts
@@ -27,6 +29,7 @@ Usage:
   full-saas --version | --help
 
 Creation uses npm workspaces, Node 22.14+, React, Vite, Hono, D1 and a locked dependency tree.
+Pass --storybook to include an isolated UI catalog and accessibility addon.
 No cloud resources, account, secrets or payments are created.
 `;
 
@@ -47,18 +50,22 @@ function reportStandards(root: string, update = false): void {
   if (result.preserved.includes('AGENTS.md')) console.log('Link .agents/skills/modern-saas-developer/SKILL.md manually in your existing AGENTS.md.');
   if (update && result.preserved.length > 0) process.exitCode = 1;
 }
-function create(name: string, install: boolean): void {
+function create(name: string, install: boolean, storybook: boolean): void {
   validateName(name);
   const target = resolve(name);
   try { lstatSync(target); throw new Error('Destination already exists: ' + name); }
   catch (error) { if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error; }
   const temp = mkdtempSync(join(process.cwd(), '.full-saas-create-'));
   try {
-    for (const path of listFiles(templates)) {
-      const original = relativeFile(templates, path);
+    const sources = new Map(listFiles(templates).map(path => [relativeFile(templates, path), path]));
+    if (storybook) {
+      for (const path of listFiles(storybookTemplates)) sources.set(relativeFile(storybookTemplates, path), path);
+    }
+    for (const [original, path] of sources) {
       const file = original === 'gitignore.template' ? '.gitignore'
         : original === 'package-lock.template' ? 'package-lock.json' : original;
-      const content = readFileSync(path, 'utf8').replaceAll('__PROJECT_NAME__', name);
+      const raw = readFileSync(path, 'utf8').replaceAll('__PROJECT_NAME__', name);
+      const content = storybook ? storybookManifest(file, raw) : raw;
       if (!writeNew(temp, file, content)) throw new Error('Template collision: ' + file);
     }
     installStandards(temp, standards);
@@ -85,7 +92,7 @@ function create(name: string, install: boolean): void {
       throw error;
     }
   }
-  console.log('Next:\n  cd ' + name + (install ? '' : '\n  npm ci') + '\n  npm run dev');
+  console.log('Next:\n  cd ' + name + (install ? '' : '\n  npm ci') + '\n  npm run dev' + (storybook ? '\n  npm run storybook' : ''));
 }
 function projectScripts(root: string): Record<string, string> {
   const manifest = readIfExists(root, 'package.json');
@@ -162,8 +169,8 @@ function main(args: string[]): void {
     return;
   }
   const name = command === 'create' ? rest.shift() : command;
-  if (!name || rest.some(arg => arg !== '--no-install') || rest.length > 1) throw new Error('Usage: full-saas <project-name> [--no-install]');
-  create(name, !rest.includes('--no-install'));
+  if (!name || rest.some(arg => !['--no-install', '--storybook'].includes(arg)) || new Set(rest).size !== rest.length) throw new Error('Usage: full-saas <project-name> [--no-install] [--storybook]');
+  create(name, !rest.includes('--no-install'), rest.includes('--storybook'));
 }
 try { main(process.argv.slice(2)); }
 catch (error) {
