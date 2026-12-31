@@ -17,3 +17,5 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const Language: Story = {};
 export const Disabled: Story = { args: { disabled: true } };
+
+export const Dark: Story = { globals: { theme: 'dark' } };

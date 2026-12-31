@@ -4,6 +4,8 @@ import AxeBuilder from '@axe-core/playwright';
 test('dashboard displays real service readiness and remains accessible', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Your workspace' })).toBeVisible();
+  await expect(page.getByRole('banner')).toContainText(await page.title());
+  await expect(page.getByRole('link', { name: 'FullSaaS' })).toBeVisible();
   await expect(page.getByText('Operational', { exact: true })).toHaveCount(2);
   await page.getByRole('button', { name: 'Refresh' }).click();
   await expect(page.getByText('Operational', { exact: true })).toHaveCount(2);
@@ -27,6 +29,9 @@ test('preferences persist and remain accessible with long Ukrainian labels', asy
   expect(await language.evaluate(element => parseFloat(getComputedStyle(element).paddingInlineEnd))).toBeGreaterThanOrEqual(32);
   await page.getByRole('combobox', { name: 'Тема' }).selectOption('dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const darkColor = await page.getByRole('banner').getByText(await page.title(), { exact: true }).evaluate(element => getComputedStyle(element).color);
+  expect(darkColor).toBe('rgb(154, 184, 255)');
+  await expect(page.getByRole('contentinfo')).toContainText('Створено за допомогою');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
   await expect(page.getByRole('combobox', { name: 'Тема' })).toHaveValue('dark');

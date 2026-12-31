@@ -1,12 +1,11 @@
 import { ArrowUpRight, Layers3 } from 'lucide-react';
-import { Card } from '@full-saas/ui';
+import { brand, Card } from '@full-saas/ui';
 import { SystemStatus } from '../features/status/SystemStatus';
 import { PreferenceControls } from '../features/preferences/PreferenceControls';
 import { messages } from '../features/preferences/messages';
 import { usePreferences } from '../features/preferences/usePreferences';
 import type { Preferences } from '../features/preferences/preferences';
 
-const brandName = '__PROJECT_NAME__';
 export function App({ initialPreferences }: { initialPreferences: Preferences }) {
   const { preferences, setLocale, setTheme } = usePreferences(initialPreferences);
   const copy = messages[preferences.locale];
@@ -16,8 +15,8 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="shrink-0 rounded-control bg-action p-2 text-action-foreground"><Layers3 size={20} aria-hidden="true" /></div>
-            <span className="truncate font-semibold">{brandName}</span>
+            <div className="shrink-0 rounded-control bg-action p-2 text-action-foreground">{brand.logo ? <img src={brand.logo} alt="" className="size-5 object-contain" /> : <Layers3 size={20} aria-hidden="true" />}</div>
+            <span className="truncate font-semibold text-action">{brand.name}</span>
           </div>
           <PreferenceControls copy={copy} preferences={preferences} onLocale={setLocale} onTheme={setTheme} />
           <a className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-action" href="/api/openapi.json">{copy.apiContract} <ArrowUpRight size={14} aria-hidden="true" /></a>
@@ -40,6 +39,7 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
           </Card>
         </div>
       </main>
+      {brand.showCredit && <footer className="mx-auto max-w-6xl px-5 pb-6 text-sm text-subtle">{copy.builtWith} <a className="font-semibold text-action" href="https://github.com/rostiq/full-saas">FullSaaS</a></footer>}
     </>
   );
 }
