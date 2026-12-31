@@ -5,19 +5,19 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { listFiles, readIfExists, relativeFile, writeNew } from './files.js';
 import { installStandards } from './standards.js';
-import { storybookManifest } from './storybook.js';
+import { parseCreation,type CreateOptions } from './create-options.js';
+import { renderProject,generationReport } from './generation.js';
 
 const packageRoot = fileURLToPath(new URL('../', import.meta.url));
 const templates = join(packageRoot, 'templates', 'starter');
 const standards = join(packageRoot, 'standards');
-const storybookTemplates = join(packageRoot, 'templates', 'storybook');
 const version = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8')).version as string;
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const help = `FullSaaS ${version} — from zero to production
 
 Usage:
-  full-saas <project-name> [--no-install] [--storybook]
-  full-saas create <project-name> [--no-install] [--storybook]
+  full-saas <project-name> [--no-install] [--storybook|--modules core,storybook]
+  full-saas create [project-name] [--config file.json] [--yes] [--dry-run [--json]]
   full-saas init                 Install engineering standards without replacing files
   full-saas doctor               Inspect project setup (does not execute project code)
   full-saas verify               Run the project's npm run verify and test:e2e scripts
@@ -33,11 +33,6 @@ Pass --storybook to include an isolated UI catalog and accessibility addon.
 No cloud resources, account, secrets or payments are created.
 `;
 
-function validateName(name: string): void {
-  if (!/^[a-z][a-z0-9-]{0,47}$/.test(name) || name.endsWith('-') || ['node_modules','con','prn','aux','nul','init','create','doctor','verify','update','add','export'].includes(name)) {
-    throw new Error('Use a project name of 1–48 lowercase letters, digits and hyphens, starting with a letter; avoid reserved commands.');
-  }
-}
 function runNpm(root: string, args: string[]): void {
   // Only fixed, allowlisted npm arguments; Windows npm.cmd requires the shell.
   const result = spawnSync(npm, args, { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' });
@@ -50,25 +45,24 @@ function reportStandards(root: string, update = false): void {
   if (result.preserved.includes('AGENTS.md')) console.log('Link .agents/skills/modern-saas-developer/SKILL.md manually in your existing AGENTS.md.');
   if (update && result.preserved.length > 0) process.exitCode = 1;
 }
-function create(name: string, install: boolean, storybook: boolean): void {
-  validateName(name);
-  const target = resolve(name);
+function create(options:CreateOptions):void {
+  const {name,install}=options;
+  const storybook=options.modules.includes('storybook');
+  const target=resolve(name);
   try { lstatSync(target); throw new Error('Destination already exists: ' + name); }
-  catch (error) { if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error; }
+  catch(error){if(!(error instanceof Error&&'code' in error&&error.code==='ENOENT'))throw error}
+  const files=renderProject(packageRoot,options);
+  if(options.dryRun){
+    const report=generationReport(options,files);
+    if(options.json)console.log(JSON.stringify(report,null,2));
+    else console.log('Would create '+name+' ('+options.modules.join(', ')+'): '+files.size+' files; '+(report.install??'no dependency install')+'. No changes made.');
+    return;
+  }
   const temp = mkdtempSync(join(process.cwd(), '.full-saas-create-'));
   try {
-    const sources = new Map(listFiles(templates).map(path => [relativeFile(templates, path), path]));
-    if (storybook) {
-      for (const path of listFiles(storybookTemplates)) sources.set(relativeFile(storybookTemplates, path), path);
+    for(const [file,data] of files){
+      if(!writeNew(temp,file,data))throw Error('Template collision: '+file);
     }
-    for (const [original, path] of sources) {
-      const file = original === 'gitignore.template' ? '.gitignore'
-        : original === 'package-lock.template' ? 'package-lock.json' : original;
-      const raw = readFileSync(path, 'utf8').replaceAll('__PROJECT_NAME__', name);
-      const content = storybook ? storybookManifest(file, raw) : raw;
-      if (!writeNew(temp, file, content)) throw new Error('Template collision: ' + file);
-    }
-    installStandards(temp, standards);
     // Refuse existing destination even if it is an empty directory.
     mkdirSync(target, { recursive: false });
     try { renameSync(temp, target); } catch (error) {
@@ -168,9 +162,7 @@ function main(args: string[]): void {
     if (command === 'export') exportRules(root, rest[0]); else add(root, rest[0]);
     return;
   }
-  const name = command === 'create' ? rest.shift() : command;
-  if (!name || rest.some(arg => !['--no-install', '--storybook'].includes(arg)) || new Set(rest).size !== rest.length) throw new Error('Usage: full-saas <project-name> [--no-install] [--storybook]');
-  create(name, !rest.includes('--no-install'), rest.includes('--storybook'));
+  create(parseCreation(command === 'create' ? rest : args));
 }
 try { main(process.argv.slice(2)); }
 catch (error) {

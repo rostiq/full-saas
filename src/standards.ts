@@ -15,6 +15,16 @@ function bundledFiles(source: string): Map<string, Buffer> {
   return files;
 }
 
+function manifestBytes(manifest:Manifest):Buffer{
+  return Buffer.from(JSON.stringify(manifest,null,2)+'\n');
+}
+export function freshStandards(source:string):Map<string,Buffer>{
+  const files=bundledFiles(source);
+  const manifest:Manifest={schema:1,files:Object.fromEntries([...files].map(([name,data])=>[name,hash(data)]))};
+  files.set(manifestPath,manifestBytes(manifest));
+  return files;
+}
+
 function readManifest(root: string): Manifest {
   const data = readIfExists(root, manifestPath);
   if (!data) return { schema: 1, files: {} };
@@ -52,6 +62,6 @@ export function installStandards(root: string, source: string, update = false): 
       preserved.push(name);
     }
   }
-  writeManaged(root, manifestPath, JSON.stringify(next, null, 2) + '\n');
+  writeManaged(root,manifestPath,manifestBytes(next));
   return { written, preserved };
 }
