@@ -22,7 +22,7 @@ const post=(route,body,headers={})=>mf.dispatchFetch(prefix+route,{
 });
 try{
   const db=await mf.getD1Database('DB','generated-auth-worker-proof');
-  for(const file of ['0001_init.sql','0002_auth.sql','0003_recovery.sql','0004_first_administrator.sql']){
+  for(const file of ['0001_init.sql','0002_auth.sql','0003_recovery.sql','0004_first_administrator.sql','0005_profile_preferences.sql']){
     const source=readFileSync('apps/api/migrations/'+file,'utf8'),separator=source.includes('-- statement-breakpoint')?'-- statement-breakpoint':';';
     for(const stmt of source.split(separator).map(s=>s.trim()).filter(Boolean))await db.prepare(stmt).run();
   }
@@ -40,6 +40,13 @@ try{
   assert.equal((await mf.dispatchFetch(workspace)).status,401);
   const summary=await mf.dispatchFetch(workspace,{headers:{Cookie:cookie}});
   assert.equal(summary.status,200);assert.equal((await summary.json()).health.database,'up');
+  const profile=origin+'/api/app/profile';
+  assert.equal((await mf.dispatchFetch(profile)).status,401);
+  const beforeProfile=await mf.dispatchFetch(profile,{headers:{Cookie:cookie}});assert.equal(beforeProfile.status,200);
+  assert.equal((await beforeProfile.json()).revision,0);
+  const saved=await mf.dispatchFetch(profile,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify({name:'Synthetic worker name',locale:'uk',theme:'dark',expectedRevision:0})});
+  assert.equal(saved.status,200);assert.equal((await saved.json()).revision,1);
+  const persisted=await mf.dispatchFetch(workspace,{headers:{Cookie:cookie}});assert.deepEqual((await persisted.json()).preferences,{locale:'uk',theme:'dark'});
   const status=await mf.dispatchFetch(prefix+'session',{headers:{Cookie:cookie}});assert.equal(status.status,200);
   assert.equal((await status.json()).user.emailVerified,true);
   assert.equal((await mf.dispatchFetch(prefix+'admin',{headers:{Cookie:cookie}})).status,403);

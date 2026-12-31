@@ -1,8 +1,6 @@
-export const locales = ['en', 'uk'] as const;
-export const themes = ['light', 'dark', 'system'] as const;
-export type Locale = typeof locales[number];
-export type Theme = typeof themes[number];
-export type Preferences = { locale: Locale; theme: Theme };
+import { locales,themes,type Locale,type Theme,type Preferences } from '@full-saas/contracts';
+export { locales,themes };
+export type { Locale,Theme,Preferences };
 export const preferenceKey = 'full-saas.preferences';
 export const defaultPreferences: Preferences = { locale: 'en', theme: 'system' };
 

@@ -1,16 +1,18 @@
-import { useEffect,useRef,useState } from 'react';
+import { useEffect,useRef,useState,type ReactNode } from 'react';
 import { Menu,X } from 'lucide-react';
 import { Button,Card } from '@full-saas/ui';
 import type { Health } from '@full-saas/contracts';
 import type { Messages } from '../preferences/messages';
 import { StatusCard } from '../status/SystemStatus';
+import { workspaceLinks,type WorkspaceRoute } from './location';
 
-function Navigation({copy,onNavigate}:{copy:Messages;onNavigate?:()=>void}){
+function Navigation({copy,route,onNavigate}:{copy:Messages;route:WorkspaceRoute;onNavigate?:()=>void}){
   return <nav aria-label={copy.dashboardNav}>
-    <a href="/app" aria-current="page" onClick={onNavigate} className="block rounded-control bg-muted px-4 py-3 font-semibold text-action">{copy.dashboard}</a>
+    {workspaceLinks.map(item=><a key={item.route} href={item.path} aria-current={route===item.route?'page':undefined} onClick={onNavigate}
+      className={'block rounded-control px-4 py-3 font-semibold '+(route===item.route?'bg-muted text-action':'text-ink hover:bg-muted')}>{copy[item.label]}</a>)}
   </nav>;
 }
-function MobileNavigation({copy}:{copy:Messages}){
+function MobileNavigation({copy,route}:{copy:Messages;route:WorkspaceRoute}){
   const dialog=useRef<HTMLDialogElement>(null);
   const [open,setOpen]=useState(false);
   const trigger=useRef<HTMLButtonElement>(null);
@@ -28,21 +30,22 @@ function MobileNavigation({copy}:{copy:Messages}){
     <dialog ref={dialog} onClose={closed} id="workspace-drawer" aria-labelledby="drawer-title" className="m-0 h-full max-h-none w-[min(18rem,100%)] max-w-none border-r border-line bg-surface p-5 text-ink backdrop:bg-black/50">
       <div className="mb-5 flex items-center justify-between gap-3"><h2 id="drawer-title" className="font-semibold">{copy.dashboardNav}</h2>
         <Button variant="secondary" onClick={closeDrawer} aria-label={copy.closeMenu}><X size={18} aria-hidden="true"/></Button></div>
-      <Navigation copy={copy} onNavigate={closeDrawer}/>
+      <Navigation copy={copy} route={route} onNavigate={closeDrawer}/>
     </dialog>
   </div>;
 }
-export function WorkspaceShell({copy,health,onRefresh}:{copy:Messages;health:Health;onRefresh:()=>void}){
+export function WorkspaceShell({copy,health,onRefresh,route,content}:{copy:Messages;health:Health;onRefresh:()=>void;route:WorkspaceRoute;content?:ReactNode}){
   return <div className="grid min-w-0 gap-5 md:grid-cols-[14rem_minmax(0,1fr)]">
-    <aside className="hidden md:block"><Card><Navigation copy={copy}/></Card></aside>
+    <aside className="hidden md:block"><Card><Navigation copy={copy} route={route}/></Card></aside>
     <section className="min-w-0">
-      <MobileNavigation copy={copy}/>
+      <MobileNavigation copy={copy} route={route}/>
+      {content?<div className="mt-4 md:mt-0">{content}</div>:<>
       <h1 className="mb-2 mt-4 text-3xl font-bold tracking-tight md:mt-0">{copy.workspace}</h1>
       <p className="mb-5 max-w-2xl text-subtle">{copy.intro}</p>
       <div className="grid gap-5">
         <StatusCard copy={copy} health={health} loading={false} error={false} onRefresh={onRefresh}/>
         <Card><p className="text-sm text-subtle">{copy.emptyActivity}</p></Card>
-      </div>
+      </div></>}
     </section>
   </div>;
 }

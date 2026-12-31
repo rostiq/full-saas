@@ -7,12 +7,16 @@ export function authReply(status:number,body:unknown,existing?:Headers){
   return new Response(JSON.stringify(body),{status,headers});
 }
 export function authFailure(status:number){
-  const errors:Record<number,string>={400:'INVALID_INPUT',401:'INVALID_CREDENTIALS',403:'FORBIDDEN',404:'NOT_FOUND',405:'METHOD_NOT_ALLOWED',413:'PAYLOAD_TOO_LARGE',429:'RATE_LIMITED',502:'AUTH_UNAVAILABLE',503:'AUTH_UNAVAILABLE'};
+  const errors:Record<number,string>={400:'INVALID_INPUT',401:'INVALID_CREDENTIALS',403:'FORBIDDEN',404:'NOT_FOUND',405:'METHOD_NOT_ALLOWED',409:'PROFILE_CONFLICT',413:'PAYLOAD_TOO_LARGE',429:'RATE_LIMITED',502:'AUTH_UNAVAILABLE',503:'AUTH_UNAVAILABLE'};
   return authReply(status,{error:{code:errors[status]??'AUTH_UNAVAILABLE',message:'Authentication request could not be completed'}});
 }
 export function trustedMutation(request:Request){
   const site=request.headers.get('Sec-Fetch-Site');
   return request.headers.get('Origin')===localAuthOrigin&&(site===null||site==='same-origin');
+}
+export function trustedRead(request:Request){
+  const origin=request.headers.get('Origin'),site=request.headers.get('Sec-Fetch-Site');
+  return (origin===null||origin===localAuthOrigin)&&(site===null||site==='same-origin');
 }
 function jsonHeaderStatus(request:Request):number|null{
   if(request.headers.get('Content-Encoding')!==null||!/^application\/json(?:;\s*charset=utf-8)?$/i.test(request.headers.get('Content-Type')??''))return 400;

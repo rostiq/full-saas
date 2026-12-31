@@ -1,8 +1,8 @@
 import { useCallback,useEffect,useRef,useState } from 'react';
-import { healthSchema,type AuthIdentity,type Health } from '@full-saas/contracts';
+import { healthSchema,userPreferencesSchema,type AuthIdentity,type Health,type Preferences,type Profile } from '@full-saas/contracts';
 import { readIdentity,readWorkspace,signOut } from './api';
 
-export type IdentityState={kind:'loading'}|{kind:'anonymous'}|{kind:'unavailable'}|{kind:'verified';user:AuthIdentity;health:Health|null};
+export type IdentityState={kind:'loading'}|{kind:'anonymous'}|{kind:'unavailable'}|{kind:'verified';user:AuthIdentity;health:Health|null;preferences:Preferences|null};
 /** One source of client session state for navigation and protected shell. A
  * workspace read never mounts private content until server authorization succeeds. */
 export function useIdentity(workspace:boolean){
@@ -16,7 +16,8 @@ export function useIdentity(workspace:boolean){
     if(!result.ok){setState({kind:result.reason==='credentials'?'anonymous':'unavailable'});return}
     const health=healthSchema.safeParse('health' in result.data?result.data.health:null);
     if(workspace&&!health.success){setState({kind:'unavailable'});return}
-    setState({kind:'verified',user:result.data.user,health:health.success?health.data:null});
+    const saved=userPreferencesSchema.safeParse('preferences' in result.data?result.data.preferences:null);
+    setState({kind:'verified',user:result.data.user,health:health.success?health.data:null,preferences:saved.success?saved.data:null});
   },[workspace]);
   useEffect(()=>{
     const tracker=generation.current;
@@ -31,5 +32,6 @@ export function useIdentity(workspace:boolean){
     if(result.ok){setState({kind:'anonymous'});window.location.assign('/');return}
     setState({kind:'unavailable'});
   }
-  return {state,refresh,logout};
+  function applyProfile(profile:Profile){setState(current=>current.kind==='verified'&&current.user.id===profile.user.id?{...current,user:profile.user,preferences:profile.preferences}:current)}
+  return {state,refresh,logout,applyProfile};
 }
