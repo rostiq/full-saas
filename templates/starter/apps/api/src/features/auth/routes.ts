@@ -102,7 +102,20 @@ async function resetPassword(config:NonNullable<ReturnType<typeof localAuthConfi
     return await completedRecovery(config.db,claim)?authReply(200,{reset:true}):authFailure(503);
   }
 }
-const publicGet=['/api/auth/session','/api/auth/verify-email'];
+async function checkAdmin(auth:LocalAuthProvider,db:D1Database,request:Request){
+  const data=await auth.api.getSession({headers:providerRequest(request).headers});
+  if(!data)return authFailure(401);
+  const identity=authIdentitySchema.safeParse(data.user);
+  if(!identity.success)return authFailure(401);
+  // Recheck the exact verified session and explicit administrator grant together.
+  // This read is a proof endpoint, not sufficient authority for future writes.
+  const row=await db.prepare(`SELECT 1 AS allowed FROM app_first_administrator g
+    JOIN "user" u ON u.id=g.user_id JOIN session s ON s.userId=u.id
+    WHERE g.user_id=? AND s.id=? AND u.emailVerified=1 AND julianday(s.expiresAt)>julianday('now')`)
+    .bind(identity.data.id,data.session.id).first<{allowed:number}>();
+  return row?.allowed===1?authReply(200,{authorized:true}):authFailure(403);
+}
+const publicGet=['/api/auth/session','/api/auth/verify-email','/api/auth/admin'];
 const publicPost=['/api/auth/sign-up/email','/api/auth/sign-in/email','/api/auth/sign-out','/api/auth/request-password-reset','/api/auth/reset-password'];
 async function dispatchMutation(config:NonNullable<ReturnType<typeof localAuthConfig>>,auth:LocalAuthProvider,request:Request,path:string){
   if(path==='/api/auth/request-password-reset')return requestRecovery(auth,request);
@@ -124,6 +137,7 @@ export async function handleLocalAuth(request:Request,env:AuthBindings|undefined
     if(publicGet.includes(path)){
       if(request.method!=='GET')return authFailure(405);
       if(path==='/api/auth/session')return await session(auth,request);
+      if(path==='/api/auth/admin')return await checkAdmin(auth,config.db,request);
       return await verifyEmail(auth,request);
     }
     if(request.method!=='POST')return authFailure(405);

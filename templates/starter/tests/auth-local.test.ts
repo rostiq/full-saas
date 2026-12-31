@@ -3,7 +3,8 @@ import { Miniflare } from 'miniflare';
 import { randomBytes,randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createApp } from '../apps/api/src/app';
-import { authIdentityResponseSchema } from '@full-saas/contracts';
+import { authAdminResponseSchema,authIdentityResponseSchema } from '@full-saas/contracts';
+import { bootstrapQuery } from '../scripts/local-admin-bootstrap-query.mjs';
 
 const origin='http://127.0.0.1:5173',path='/api/auth/';
 const secret=randomBytes(32).toString('base64url');
@@ -25,7 +26,7 @@ beforeAll(async()=>{
     }},env:{DB:{type:'d1',id:randomUUID()}},
   }}]});
   db=await mf.getD1Database('DB','local-auth') as unknown as D1Database;
-  for(const file of ['0001_init.sql','0002_auth.sql','0003_recovery.sql']){
+  for(const file of ['0001_init.sql','0002_auth.sql','0003_recovery.sql','0004_first_administrator.sql']){
     const source=readFileSync('apps/api/migrations/'+file,'utf8'),separator=source.includes('-- statement-breakpoint')?'-- statement-breakpoint':';';
     for(const stmt of source.split(separator).map(s=>s.trim()).filter(Boolean))await db.prepare(stmt).run();
   }
@@ -246,6 +247,44 @@ describe('guarded local identity API using actual generated D1 migrations',()=>{
     expect(interrupted).toBe(true);
     expect((await post('reset-password',{token,newPassword:'synthetic-replay-password-9'})).status).toBe(401);
     expect((await post('sign-in/email',{email:user.email,password:'synthetic-reconciled-password-8'})).status).toBe(200);
+  });
+  it('allows one explicit verified local administrator and denies absent, ordinary and expired sessions',async()=>{
+    await db.prepare('DELETE FROM "rateLimit"').run();
+    expect((await get('admin')).status).toBe(401);
+    expect((await post('admin',{email:user.email,role:'administrator'})).status).toBe(405);
+    expect((await post('bootstrap-admin',{email:user.email})).status).toBe(404);
+    expect((await db.prepare(bootstrapQuery('absent@example.invalid')).all()).results).toHaveLength(0);
+    expect((await db.prepare(bootstrapQuery('unverified@example.invalid')).all()).results).toHaveLength(0);
+    const injected="synthetic@example.invalid'OR'1'='1";
+    expect((await db.prepare(bootstrapQuery(injected)).all()).results).toHaveLength(0);
+    const second={name:'Other verified',email:'other-admin@example.invalid',password:user.password};
+    expect((await post('sign-up/email',second)).status).toBe(202);
+    const mail=await db.prepare("SELECT url FROM auth_local_mail WHERE recipient=? AND purpose='verify_email'").bind(second.email).first<{url:string}>();
+    if(!mail)throw Error('Email missing');
+    expect([200,303]).toContain((await app.request(mail.url,{},env())).status);
+    const users=[{email:user.email,password:'synthetic-reconciled-password-8'},{email:second.email,password:second.password}];
+    const cookies:string[]=[],ids:string[]=[];
+    for(const account of users){
+      const login=await post('sign-in/email',account);expect(login.status).toBe(200);
+      const cookie=login.headers.getSetCookie().find(value=>value.includes('session_token='))?.split(';')[0];
+      if(!cookie)throw Error('Session cookie missing');
+      cookies.push(cookie);ids.push(authIdentityResponseSchema.parse(await login.json()).user.id);
+      expect((await get('admin',{Cookie:cookie})).status).toBe(403);
+    }
+    const results=await Promise.all(users.map(account=>db.prepare(bootstrapQuery(account.email)).all()));
+    expect(results.map(r=>r.results.length).sort()).toEqual([0,1]);
+    const first=await db.prepare('SELECT user_id FROM app_first_administrator').first<{user_id:string}>();
+    const winner=ids.indexOf(first?.user_id??'');expect(winner).toBeGreaterThanOrEqual(0);
+    const loser=1-winner;
+    const allowed=await get('admin',{Cookie:cookies[winner]??''});
+    expect(allowed.status).toBe(200);expect(authAdminResponseSchema.parse(await allowed.json())).toEqual({authorized:true});
+    expect((await get('admin',{Cookie:cookies[loser]??''})).status).toBe(403);
+    expect((await db.prepare(bootstrapQuery(users[loser]?.email)).all()).results).toHaveLength(0);
+    await expect(db.prepare('UPDATE app_first_administrator SET user_id=?').bind(ids[loser]).run()).rejects.toThrow();
+    // Deliberately expire the winner's local synthetic sessions without deleting accounts.
+    await db.prepare('UPDATE session SET expiresAt=? WHERE userId=?').bind(new Date(Date.now()-1000).toISOString(),ids[winner]).run();
+    expect((await get('session',{Cookie:cookies[winner]??''})).status).toBe(401);
+    expect((await get('admin',{Cookie:cookies[winner]??''})).status).toBe(401);
   });
   it('throttles repeated sign-in failures in the persistent local D1 rate limiter even with spoofed header',async()=>{
     const statuses:number[]=[];
