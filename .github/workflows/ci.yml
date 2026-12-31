@@ -18,6 +18,13 @@ jobs:
       - run: npm ci
       - run: npm run verify
       - run: npm audit --audit-level=high
+      - name: Install isolated auth provider proof
+        run: npm ci --prefix test/auth-proof
+      - name: Verify native D1 credential race proof
+        run: npm --prefix test/auth-proof test
+        env:
+          BETTER_AUTH_TELEMETRY: '0'
+      - run: npm --prefix test/auth-proof audit --audit-level=high
       - run: npm pack --dry-run
   starter:
     runs-on: ubuntu-latest

@@ -47,7 +47,7 @@ Use existing ESLint JSX/boundary rules; stable data arrays, calculations and nam
 
 Browser -> typed API on the same origin in deployed app (local Vite proxy) -> validated route -> authenticated principal -> server-side permission policy -> feature service -> parameterized D1 access. Never trust a role, tenant, object ID or permission from a client. Default deny with explicit resource ownership. Use CSRF controls for state changes, appropriate secure HttpOnly/SameSite cookies, session rotation/revocation, controlled redirect allowlists, and rate limits. Local HTTP/dev configuration must be isolated and fail closed outside development.
 
-FS-03 will record an ADR after verifying maintained auth options for Workers/D1 and local operation. Do not implement custom crypto/password hashing or an insecure demo credential. Local email recovery works against a local isolated mailbox; production requires explicitly configured real delivery. No email verification, identity proof or privileged role may be fabricated. An explicit initial administrator bootstrap must be safe, non-public and tested. Authentication and authorization are distinct.
+FS-03 selects Better Auth for guarded local implementation in [ADR 0001](adr/0001-auth-provider-d1.md), which records the actual native D1 recovery race and the required credential revision fence. Runtime integration and production activation remain gated by the ADR and roadmap acceptance. Do not implement custom crypto/password hashing or an insecure demo credential. Local email recovery works against a local isolated mailbox; production requires explicitly configured real delivery. No email verification, identity proof or privileged role may be fabricated. An explicit initial administrator bootstrap must be safe, non-public and tested. Authentication and authorization are distinct.
 
 Data model starts with users, roles/permissions, sessions, user preferences and audit events where the chosen auth system requires them. Add profile, membership/tenant, and integration schemas only as needed. Use unique/foreign/check constraints, timestamps and bounded queries. Keep authoritative role and session decisions on the server; audit actor/action/resource/time and redacted outcome. Do not log tokens/passwords, personal data unnecessarily or provider secrets.
 
@@ -67,7 +67,7 @@ Use short-lived branches and protected main. Review current exact commit and req
 
 ## Decisions not yet made
 
-- Authentication library/provider and local email adapter (FS-03 ADR).
+- Authentication implementation and isolated local email adapter (FS-03; [ADR 0001](adr/0001-auth-provider-d1.md) selects the guarded provider).
 - Router/form/table additions and other dependencies only after compatibility/reuse review.
 - Optional module interaction matrix, configuration format and install mechanics (FS-08).
 - External provider selection, pricing/free-tier limits, release-specific supported scope (FS-09/FS-11).
