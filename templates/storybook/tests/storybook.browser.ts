@@ -4,7 +4,11 @@ import AxeBuilder from '@axe-core/playwright';
 for (const theme of ['light', 'dark'] as const) {
   test(`catalog Select supports ${theme}, keyboard, narrow screens and accessibility`, async ({ page }) => {
     const story = theme === 'dark' ? 'ui-select--dark' : 'ui-select--language';
-    await page.goto(`/iframe.html?id=${story}&viewMode=story`);
+    // Storybook's additive auto scan and Playwright's explicit axe scan
+    // must not run on the same frame concurrently. Keep the full explicit
+    // WCAG scan below; ordinary catalog visits still run the addon automatically.
+    // https://github.com/chanzuckerberg/axe-storybook-testing/issues/103
+    await page.goto(`/iframe.html?id=${story}&viewMode=story&globals=a11y.manual:!true`);
     const select = page.getByRole('combobox', { name: 'Language' });
     await expect(select).toHaveValue('uk');
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
