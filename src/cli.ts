@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { listFiles, readIfExists, relativeFile, writeNew } from './files.js';
 import { installStandards } from './standards.js';
-import { parseCreation,type CreateOptions } from './create-options.js';
+import { parseCreation,completeCreation,type CreateOptions } from './create-options.js';
+import { terminalCreation } from './interactive.js';
 import { renderProject,generationReport } from './generation.js';
 
 const packageRoot = fileURLToPath(new URL('../', import.meta.url));
@@ -17,7 +18,7 @@ const help = `FullSaaS ${version} — from zero to production
 
 Usage:
   full-saas <project-name> [--no-install] [--storybook|--modules core,storybook]
-  full-saas create [project-name] [--config file.json] [--yes] [--dry-run [--json]]
+  full-saas create [project-name] [--config file.json] [--yes|--interactive] [--dry-run [--json]]
   full-saas init                 Install engineering standards without replacing files
   full-saas doctor               Inspect project setup (does not execute project code)
   full-saas verify               Run the project's npm run verify and test:e2e scripts
@@ -145,7 +146,7 @@ function add(root: string, module: string): void {
   console.log(writeNew(root, path, note) ? 'Created ' + path : 'Preserved existing ' + path);
   console.log('Integration checklist only. No authentication, provider account or payment functionality enabled.');
 }
-function main(args: string[]): void {
+async function main(args: string[]): Promise<void> {
   const [command, ...rest] = args;
   const root = process.cwd();
   if (!command || command === '--help' || command === '-h') { console.log(help); return; }
@@ -162,9 +163,10 @@ function main(args: string[]): void {
     if (command === 'export') exportRules(root, rest[0]); else add(root, rest[0]);
     return;
   }
-  create(parseCreation(command === 'create' ? rest : args));
+  const input=parseCreation(command === 'create' ? rest : args);
+  create(input.interactive?await terminalCreation(input):completeCreation(input));
 }
-try { main(process.argv.slice(2)); }
+try { await main(process.argv.slice(2)); }
 catch (error) {
   console.error('FullSaaS: ' + (error instanceof Error ? error.message : String(error)));
   process.exitCode = 1;
