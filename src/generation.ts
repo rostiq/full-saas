@@ -15,6 +15,7 @@ import { googleManifest } from './google.js';
 import { multiTenantManifest } from './multi-tenant.js';
 import { teamsManifest } from './teams.js';
 import { approvalManifest } from './approval.js';
+import { twoFactorManifest } from './two-factor.js';
 
 export function renderProject(packageRoot:string,options:CreateOptions):Map<string,Buffer>{
   const core=join(packageRoot,'templates','starter');
@@ -52,7 +53,8 @@ export function renderProject(packageRoot:string,options:CreateOptions):Map<stri
     const google=options.modules.includes('google')?googleManifest(file,webhooks):webhooks;
     const tenant=options.modules.includes('multi-tenant')?multiTenantManifest(file,google):google;
     const teams=options.modules.includes('teams')?teamsManifest(file,tenant):tenant;
-    add(file,Buffer.from(options.modules.includes('approval')?approvalManifest(file,teams):teams));
+    const approval=options.modules.includes('approval')?approvalManifest(file,teams):teams;
+    add(file,Buffer.from(options.modules.includes('2fa')?twoFactorManifest(file,approval):approval));
   }
   for(const [file,data] of freshStandards(join(packageRoot,'standards')))add(file,data);
   add('.full-saas/project.json',Buffer.from(JSON.stringify({schemaVersion:1,name:options.name,modules:options.modules},null,2)+'\n'));
