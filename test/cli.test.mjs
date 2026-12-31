@@ -18,11 +18,15 @@ test('scaffolds the complete starter without install', t => {
   const result = run(dir, 'sample-app', '--no-install');
   assert.equal(result.status, 0, result.stderr);
   const root = join(dir, 'sample-app');
-  for (const path of ['package.json','package-lock.json','.gitignore','.github/workflows/ci.yml','.agents/skills/modern-saas-developer/SKILL.md','apps/web/src/app/App.tsx','apps/api/wrangler.jsonc','packages/ui/src/index.ts','AGENTS.md']) assert.ok(existsSync(join(root,path)), path);
+  for (const path of ['package.json','package-lock.json','.gitignore','.github/workflows/ci.yml','.agents/skills/modern-saas-developer/SKILL.md','apps/web/src/app/App.tsx','apps/api/wrangler.jsonc','packages/ui/src/index.ts','scripts/check-format.mjs','scripts/security-gate.sh','AGENTS.md']) assert.ok(existsSync(join(root,path)), path);
   assert.equal(JSON.parse(readFileSync(join(root,'package.json'),'utf8')).name,'sample-app');
   assert.equal(JSON.parse(readFileSync(join(root,'package-lock.json'),'utf8')).name,'sample-app');
   assert.ok(readFileSync(join(root,'apps/api/wrangler.jsonc'),'utf8').includes('sample-app-staging'));
   assert.equal(run(root,'doctor').status,0);
+  const workflow=readFileSync(join(root,'.github/workflows/ci.yml'),'utf8');
+  assert.match(workflow,/needs: \[quality, e2e, security\]/);
+  assert.match(workflow,/test "\$SECURITY" = success/);
+  assert.match(workflow,/fetch-depth: 0/);
   assert.equal(existsSync(join(root,'apps/web/.storybook')),false);
   assert.equal(JSON.parse(readFileSync(join(root,'apps/web/package.json'),'utf8')).devDependencies.storybook,undefined);
   assert.equal(JSON.parse(readFileSync(join(root,'package-lock.json'),'utf8')).packages['node_modules/storybook'],undefined);
@@ -84,4 +88,22 @@ test('doctor and verify do not pass incomplete projects', t => {
   writeFileSync(join(root,'package.json'),'{"name":"incomplete"}');
   assert.notEqual(run(root,'doctor').status,0);
   assert.notEqual(run(root,'verify').status,0);
+});
+
+test('formatting check detects tracked malformed text without rewriting or exposing contents',t=>{
+  const dir=sandbox(t);
+  assert.equal(spawnSync('git',['init','-q'],{cwd:dir}).status,0);
+  const file=join(dir,'source.ts');
+  writeFileSync(file,'const answer = 42;\n');
+  assert.equal(spawnSync('git',['add','source.ts'],{cwd:dir}).status,0);
+  const checker=fileURLToPath(new URL('../templates/starter/scripts/check-format.mjs',import.meta.url));
+  const check=()=>spawnSync(process.execPath,[checker,dir],{encoding:'utf8'});
+  assert.equal(check().status,0);
+  const malformed='const synthetic = "not a secret";  \r\n';
+  writeFileSync(file,malformed);
+  const result=check();
+  assert.equal(result.status,1);
+  assert.match(result.stderr,/source\.ts/);
+  assert.doesNotMatch(result.stderr,/not a secret/);
+  assert.equal(readFileSync(file,'utf8'),malformed);
 });
