@@ -1,4 +1,4 @@
-import { afterAll,beforeAll,describe,expect,it } from 'vitest';
+import { afterAll,beforeAll,describe,expect,it,vi } from 'vitest';
 import { Miniflare } from 'miniflare';
 import { randomBytes,randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -274,11 +274,19 @@ describe('guarded local identity API using actual generated D1 migrations',()=>{
     if(!cookie)throw Error('Session cookie missing');
     const token=await recoveryToken(user.email);
     await db.prepare("CREATE TRIGGER fixture_reject_write AFTER UPDATE OF password ON account BEGIN SELECT RAISE(ABORT,'synthetic rejected write'); END").run();
+    const errorLog=vi.spyOn(console,'error').mockImplementation(()=>{});
     try{
-      expect((await post('reset-password',{token,newPassword:'synthetic-rejected-password-7'})).status).not.toBe(200);
+      const rejected=await post('reset-password',{token,newPassword:'synthetic-rejected-password-7'});
+      expect(rejected.status).toBe(503);
+      expect(errorLog.mock.calls).toHaveLength(1);
+      const args=errorLog.mock.calls[0]??[];
+      expect(args).toHaveLength(1);
+      expect(typeof args[0]).toBe('string');
+      expect(JSON.parse(String(args[0]))).toMatchObject({event:'api.failure',route:'auth',status:503,requestId:rejected.headers.get('x-request-id')});
+      expect(String(args[0])).not.toContain('synthetic rejected write');
       expect((await get('session',{Cookie:cookie})).status).toBe(200);
       expect((await db.prepare("SELECT state FROM auth_recovery_grant WHERE user_id=(SELECT id FROM user WHERE email=?)").bind(user.email).first())?.state).toBe('claimed');
-    }finally{await db.prepare('DROP TRIGGER fixture_reject_write').run()}
+    }finally{errorLog.mockRestore();await db.prepare('DROP TRIGGER fixture_reject_write').run()}
     expect((await post('reset-password',{token,newPassword:'synthetic-rejected-password-7'})).status).toBe(401);
     expect((await post('sign-in/email',{email:user.email,password:'synthetic-current-password-6'})).status).toBe(200);
   });

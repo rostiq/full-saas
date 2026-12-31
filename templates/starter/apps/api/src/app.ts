@@ -1,5 +1,6 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { secureHeaders } from 'hono/secure-headers';
+import { observeApiFailures,type FailureSink } from './observability/request';
 import { checkDatabase } from './db/health';
 import { healthRoute } from './features/health/route';
 import { handleLocalAuth } from './features/auth/routes';
@@ -10,13 +11,14 @@ import type { AuthBindings } from './features/auth/config';
 type Bindings = AuthBindings;
 type DatabaseCheck = (db: D1Database | undefined) => Promise<boolean>;
 
-export function createApp(check: DatabaseCheck = checkDatabase) {
+export function createApp(check: DatabaseCheck = checkDatabase, failureSink?:FailureSink) {
   const app = new OpenAPIHono<{ Bindings: Bindings }>();
+  app.use('/api/*', observeApiFailures(failureSink));
   app.use('/api/*', secureHeaders());
   app.openapi(healthRoute, async context => {
     let ready = false;
     try { ready = await check(context.env?.DB); }
-    catch { console.error('Database health check failed'); }
+    catch { /* bounded 503 is observed by the redacted request boundary */ }
     context.header('Cache-Control', 'no-store');
     if (ready) return context.json({ status: 'ready', api: 'up', database: 'up' }, 200);
     return context.json({ status: 'degraded', api: 'up', database: 'down' }, 503);
