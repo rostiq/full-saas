@@ -8,9 +8,9 @@ import { installStandards } from './standards.js';
 import { parseCreation,completeCreation,type CreateOptions } from './create-options.js';
 import { terminalCreation } from './interactive.js';
 import { renderProject,generationReport } from './generation.js';
+import { addModule,parseAdd } from './additions.js';
 
 const packageRoot = fileURLToPath(new URL('../', import.meta.url));
-const templates = join(packageRoot, 'templates', 'starter');
 const standards = join(packageRoot, 'standards');
 const version = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8')).version as string;
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
@@ -23,8 +23,10 @@ Usage:
   full-saas doctor               Inspect project setup (does not execute project code)
   full-saas verify               Run the project's npm run verify and test:e2e scripts
   full-saas update               Update unmodified managed standards only
-  full-saas add ci               Add starter CI to a compatible project
-  full-saas add auth|billing     Add implementation checklist (no provider configured)
+  full-saas add ci [--dry-run [--json]]
+                                Add complete starter CI to a compatible project
+  full-saas add auth|billing [--dry-run [--json]]
+                                Add implementation checklist (no provider configured)
   full-saas export codex|cursor|claude
                                 Export agent rules without overwriting existing files
   full-saas --version | --help
@@ -132,20 +134,6 @@ function exportRules(root: string, agent: string): void {
   const content = agent === 'cursor' ? '---\ndescription: FullSaaS engineering standards\nalwaysApply: true\n---\n' + instructions : instructions;
   console.log(writeNew(root, path, content) ? 'Created ' + path : 'Preserved existing ' + path + '; link the skill manually.');
 }
-function add(root: string, module: string): void {
-  if (module === 'ci') {
-    const scripts = projectScripts(root);
-    if (!scripts.verify || !scripts['test:e2e'] || !readIfExists(root, 'package-lock.json')) throw new Error('CI requires npm lockfile, verify and test:e2e scripts. Integrate first.');
-    const path = '.github/workflows/ci.yml';
-    console.log(writeNew(root, path, readFileSync(join(templates, path))) ? 'Created ' + path : 'Preserved existing ' + path);
-    return;
-  }
-  if (module !== 'auth' && module !== 'billing') throw new Error('Available modules: ci, auth, billing.');
-  const path = 'docs/' + module + '-integration.md';
-  const note = readFileSync(join(packageRoot, 'docs', module + '-integration.md'));
-  console.log(writeNew(root, path, note) ? 'Created ' + path : 'Preserved existing ' + path);
-  console.log('Integration checklist only. No authentication, provider account or payment functionality enabled.');
-}
 async function main(args: string[]): Promise<void> {
   const [command, ...rest] = args;
   const root = process.cwd();
@@ -158,10 +146,10 @@ async function main(args: string[]): Promise<void> {
     else verify(root);
     return;
   }
-  if (command === 'export' || command === 'add') {
-    if (rest.length !== 1 || !rest[0]) throw new Error('Specify one target.');
-    if (command === 'export') exportRules(root, rest[0]); else add(root, rest[0]);
-    return;
+  if(command==='add'){addModule(root,packageRoot,parseAdd(rest));return}
+  if(command==='export'){
+    if(rest.length!==1||!rest[0])throw Error('Specify one target.');
+    exportRules(root,rest[0]);return;
   }
   const input=parseCreation(command === 'create' ? rest : args);
   create(input.interactive?await terminalCreation(input):completeCreation(input));

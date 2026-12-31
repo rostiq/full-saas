@@ -28,6 +28,14 @@ try {
   for(const file of expected.files){
     if(createHash('sha256').update(readFileSync(join(offline,file.path))).digest('hex')!==file.sha256)throw Error('Packed offline output differs from plan.');
   }
+  const packedAdd=['exec','--offline','--yes','--package',tarball,'--','full-saas','add'];
+  const addPlan=spawnSync(npm,[...packedAdd,'ci','--dry-run','--json'],{cwd:offline,encoding:'utf8',shell:process.platform==='win32'});
+  if(addPlan.error||addPlan.status!==0||JSON.parse(addPlan.stdout).files.some(file=>file.status!=='unchanged'))throw Error('Packed CI add is not an exact no-op on a generated project.');
+  run(npm,[...packedAdd,'ci'],offline);
+  run(npm,[...packedAdd,'ci'],offline);
+  run(npm,[...packedAdd,'billing'],offline);
+  run(npm,[...packedAdd,'billing'],offline);
+  if(!existsSync(join(offline,'docs/billing-integration.md')))throw Error('Packed reviewed checklist not created.');
   run(npm, ['exec', '--yes', '--package', tarball, '--', 'full-saas', 'sample-app'], base);
   const app = join(base,'sample-app');
   run(npm, ['run','verify'],app);

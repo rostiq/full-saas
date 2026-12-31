@@ -39,7 +39,7 @@ React, strict TypeScript, Vite, Tailwind, Lucide, reusable UI primitives, Hono/C
 | `full-saas doctor` | Static setup audit; not an actual CI or permission assessment |
 | `full-saas verify` | Run the project's verify and browser test scripts after checking required script names |
 | `full-saas update` | Update unchanged managed standards, preserve edited or intentionally deleted files |
-| `full-saas add ci` | Install CI workflow if compatible, preserve existing workflow |
+| `full-saas add ci` | Add complete CI workflow and required formatting/security gate scripts to compatible app |
 | `full-saas add auth\|billing` | Add provider integration checklist (not executable auth/payment code) |
 | `full-saas export codex\|cursor\|claude` | Install rule files without overriding existing agent instructions |
 
@@ -59,6 +59,8 @@ Example `app.json`:
 ```
 
 Core is mandatory; the only additional selectable generation module currently is Storybook, which depends on core. The module resolver rejects unknown/duplicate selections and incompatible module declarations. `--storybook` remains equivalent to `--modules storybook`; do not combine the two flags. Config accepts only the declared fields and version; CLI and config may be combined only when explicit overlapping choices agree. No credentials or arbitrary template paths are accepted. The default is non-interactive; `--yes` explicitly selects that behavior. For a real terminal, run `node dist/cli.js create --interactive` to choose a missing name, Storybook and installation preferences. Explicit flag/config values are not prompted again; actual creation requires confirmation, cancellation or invalid input writes nothing. Interactive dry-run uses the same deterministic planner; prompts go to stderr, JSON stays on stdout. Never combine `--interactive` with `--yes`. `--no-install` generates offline with the bundled lockfile. `--dry-run` never writes files or installs anything; add `--json` for a deterministic file list with SHA-256 digests and intended installation command. File bytes are rendered by the same planner as actual creation. Existing destinations are refused. Generated `.full-saas/project.json` records the actual modules, separate from the managed standards manifest.
+
+For existing projects, `add ci --dry-run --json` reports all candidate paths and expected hashes as create, unchanged or conflict. A real add first preflights every file; if any existing file differs or is unsafe it refuses all writes. Repeated identical adds are no-ops. The CI add includes its required formatting and security scripts and validates the npm lockfile plus the existing verify/test:e2e script declarations; it does not execute them or change branch protection. `add auth` and `add billing` are review checklists only, not runtime integrations, and support the same preview/conflict rules. Storybook modifies dependency manifests and the lockfile; select it at creation. Migrating an already edited project requires separately reviewing the dependency changes, lockfile and existing UI files; the CLI does not overwrite those artifacts. No existing files are replaced or deleted.
 
 Run commands from the target project's root except creation. `update` only changes FullSaaS-managed standards with unchanged content hashes. Application code is never auto-migrated.
 
