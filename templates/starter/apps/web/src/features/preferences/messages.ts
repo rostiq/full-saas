@@ -2,7 +2,6 @@ import type { Locale, Theme } from './preferences';
 const en = {
   builtWith: 'Built with', skip: 'Skip to content', apiContract: 'API contract', language: 'Language', theme: 'Theme',
   light: 'Light', dark: 'Dark', system: 'System',
-  publicIntro:'Your workspace starts here.', publicHint:'A developer-ready starter with reusable building blocks.',
   signInRequired:'Sign in to your workspace', privateDescription:'Verify your identity to continue.', dashboardNav:'Workspace navigation', dashboard:'Dashboard', openMenu:'Open navigation', closeMenu:'Close navigation', emptyActivity:'No activity has been recorded yet.',
   profile:'Profile',settings:'Account settings',security:'Security settings',save:'Save changes',saved:'Changes saved.',profileTitle:'Your profile',verifiedEmail:'Verified email address',avatarFallback:'Profile avatar initials',securityDetails:'Your email is verified. To set a new password, use the secure recovery flow.',notFound:'Page not found.',
   administration:'Users',administrationTitle:'User administration',accountRole:'Role',accountState:'Account state',member:'Member',admin:'Administrator',active:'Active',suspended:'Suspended',unverified:'Not verified',selfAccount:'Your account — managed by another administrator.',nextPage:'Next page',firstPage:'First page',noAccounts:'No users on this page.',accessDenied:'Administrator access is required.',adminChecking:'Loading users…',
@@ -18,7 +17,6 @@ export type Messages = typeof en;
 const uk: Messages = {
   builtWith: 'Створено за допомогою', skip: 'Перейти до вмісту', apiContract: 'Контракт API', language: 'Мова', theme: 'Тема',
   light: 'Світла', dark: 'Темна', system: 'Системна',
-  publicIntro:'Ваш робочий простір починається тут.', publicHint:'Готова основа для розробки зі спільними компонентами.',
   signInRequired:'Увійдіть до робочого простору', privateDescription:'Підтвердьте особу, щоб продовжити.', dashboardNav:'Навігація робочого простору', dashboard:'Огляд', openMenu:'Відкрити навігацію', closeMenu:'Закрити навігацію', emptyActivity:'Поки що немає записів активності.',
   profile:'Профіль',settings:'Налаштування акаунта',security:'Налаштування безпеки',save:'Зберегти зміни',saved:'Зміни збережено.',profileTitle:'Ваш профіль',verifiedEmail:'Підтверджена електронна пошта',avatarFallback:'Ініціали аватара профілю',securityDetails:'Пошту підтверджено. Для нового пароля скористайтеся захищеним відновленням.',notFound:'Сторінку не знайдено.',
   administration:'Користувачі',administrationTitle:'Керування користувачами',accountRole:'Роль',accountState:'Стан акаунта',member:'Учасник',admin:'Адміністратор',active:'Активний',suspended:'Призупинений',unverified:'Не підтверджено',selfAccount:'Ваш акаунт — ним керує інший адміністратор.',nextPage:'Наступна сторінка',firstPage:'Перша сторінка',noAccounts:'На цій сторінці немає користувачів.',accessDenied:'Потрібні права адміністратора.',adminChecking:'Завантаження користувачів…',

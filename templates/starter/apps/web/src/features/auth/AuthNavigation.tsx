@@ -16,6 +16,6 @@ export function AuthNavigation({copy,state,onLogout}:Props){
       <Button variant="secondary" onClick={onLogout}>{copy.logout}</Button>
     </div>
   </details>;
-  else content=<><a className="font-semibold text-action" href="/login">{copy.login}</a><a className="font-semibold text-action" href="/register">{copy.register}</a></>;
+  else content=<><a className="inline-flex min-h-11 items-center rounded-control border border-line px-3 font-semibold text-action hover:bg-muted" href="/login">{copy.login}</a><a className="inline-flex min-h-11 items-center rounded-control bg-action px-3 font-semibold text-action-foreground hover:bg-action-hover" href="/register">{copy.register}</a></>;
   return <nav aria-label={copy.navigation} className="flex max-w-full flex-wrap items-center gap-3 text-sm">{content}</nav>;
 }

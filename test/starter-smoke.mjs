@@ -1,7 +1,8 @@
-import { mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync,readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const base = mkdtempSync(join(tmpdir(), 'full-saas-smoke-'));
@@ -10,6 +11,13 @@ const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 function run(command, args, cwd) {
   const result = spawnSync(command, args, { cwd, stdio:'inherit', shell: process.platform === 'win32' && command === npm });
   if (result.error || result.status !== 0) throw new Error(command + ' ' + args.join(' ') + ' failed');
+}
+function checkPublicBuild(app,name){
+  const dist=join(app,'apps/web/dist'),html=readFileSync(join(dist,'index.html'),'utf8');
+  if(!html.includes(`<title>${name}</title>`)||!html.includes('name="description" content="Your workspace starts here."')||!html.includes('property="og:title" content="'+name+'"'))throw Error('Generated static public metadata missing.');
+  const assets=join(dist,'assets'),bytes=readdirSync(assets).filter(file=>/\.(?:js|css)$/u.test(file)).reduce((size,file)=>size+gzipSync(readFileSync(join(assets,file))).length,0);
+  if(bytes>150*1024)throw Error('Generated JS/CSS gzip budget exceeded: '+bytes);
+  console.log(`Public build ${name}: ${bytes} compressed asset bytes.`);
 }
 try {
   run(npm, ['pack', '--pack-destination', base], root);
@@ -43,6 +51,7 @@ try {
   run(npm, ['exec', '--yes', '--package', tarball, '--', 'full-saas', 'sample-app'], base);
   const app = join(base,'sample-app');
   run(npm, ['run','verify'],app);
+  checkPublicBuild(app,'sample-app');
   run(npm, ['audit','--audit-level=high'],app);
   if (process.env.FULL_SAAS_INSTALL_BROWSER === '1') {
     run(npm,['exec','--','playwright','install','--with-deps','chromium'],app);
@@ -51,6 +60,7 @@ try {
   run(npm, ['exec', '--yes', '--package', tarball, '--', 'full-saas', 'catalog-app', '--modules', 'storybook,pwa,feature-flags,notifications,storage,api-keys,analytics,webhooks,google,multi-tenant,teams,approval,2fa,email,billing,ai'], base);
   const catalog = join(base, 'catalog-app');
   run(npm, ['run', 'verify'], catalog);
+  checkPublicBuild(catalog,'catalog-app');
   run(npm, ['audit', '--audit-level=high'], catalog);
   if (!existsSync(join(catalog, 'apps/web/storybook-static/index.html'))) throw new Error('Missing static Storybook build');
   const index = JSON.parse(readFileSync(join(catalog, 'apps/web/storybook-static/index.json'), 'utf8'));

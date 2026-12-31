@@ -14,14 +14,13 @@ import type { Profile } from '@full-saas/contracts';
 import { PreferenceControls } from '../features/preferences/PreferenceControls';
 import { messages,type Messages } from '../features/preferences/messages';
 import { usePreferences } from '../features/preferences/usePreferences';
-import type { Preferences } from '../features/preferences/preferences';
+import type { Locale,Preferences } from '../features/preferences/preferences';
 
-function PublicHome({copy,authCopy,notice}:{copy:Messages;authCopy:AuthMessages;notice:InitialAuthLocation['notice']}){
-  return <section className="mx-auto max-w-lg py-16 text-center sm:py-24">
+function PublicHome({locale,authCopy,notice}:{locale:Locale;authCopy:AuthMessages;notice:InitialAuthLocation['notice']}){
+  return <section className="mx-auto w-full max-w-lg py-16 text-center sm:py-24">
     {notice&&<Notice className="mb-5">{authCopy[notice]}</Notice>}
-    <h1 className="text-4xl font-bold tracking-tight text-action">{brand.name}</h1>
-    <p className="mt-3 text-subtle">{copy.publicIntro}</p>
-    {brand.showCredit&&<p className="mt-8 text-sm text-subtle">{copy.publicHint}</p>}
+    <h1 className="break-words text-4xl font-bold tracking-tight text-action sm:text-5xl">{brand.name}</h1>
+    <p className="mt-4 text-lg text-subtle">{brand.publicDescription[locale]}</p>
   </section>;
 }
 type WorkspaceContentProps={state:Extract<IdentityState,{kind:'verified'}>;copy:Messages;authCopy:AuthMessages;refresh:()=>void;route:WorkspaceRoute;preferences:Preferences;onSaved:(profile:Profile)=>void};
@@ -58,11 +57,12 @@ export function App({initialPreferences,authLocation,workspace}:{initialPreferen
   const onRefresh=useCallback(()=>{void refresh()},[refresh]);
   function onSaved(profile:Profile){applyProfile(profile);if(profile.preferences)adoptPreferences(profile.preferences)}
   function onLogout(){void logout()}
+  const isPublicHome=workspace===null&&!authLocation.mode;
   let content;
   if(workspace)content=<ProtectedWorkspace state={state} copy={copy} authCopy={authCopy} refresh={onRefresh} route={workspace} preferences={preferences} onSaved={onSaved}/>;
   else if(authLocation.mode)content=<AuthPanel mode={authLocation.mode} copy={authCopy} initialToken={authLocation.resetToken}/>;
-  else content=<PublicHome copy={copy} authCopy={authCopy} notice={authLocation.notice}/>;
-  return <>
+  else content=<PublicHome locale={preferences.locale} authCopy={authCopy} notice={authLocation.notice}/>;
+  return <div className={isPublicHome?"flex min-h-dvh flex-col bg-surface":undefined}>
     <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded-control focus:bg-surface focus:p-3">{copy.skip}</a>
     <header className="border-b border-line bg-surface">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4">
@@ -72,10 +72,10 @@ export function App({initialPreferences,authLocation,workspace}:{initialPreferen
         </div>
         <PreferenceControls copy={copy} preferences={preferences} onLocale={setLocale} onTheme={setTheme}/>
         <AuthNavigation copy={authCopy} state={state} onLogout={onLogout}/>
-        <a className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-action" href="/api/openapi.json">{copy.apiContract}<ArrowUpRight size={14} aria-hidden="true"/></a>
+        {!isPublicHome&&<a className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-action" href="/api/openapi.json">{copy.apiContract}<ArrowUpRight size={14} aria-hidden="true"/></a>}
       </div>
     </header>
-    <main id="main" className="mx-auto max-w-6xl px-5 py-10 sm:py-16">{content}</main>
-    {brand.showCredit&&<footer className="mx-auto max-w-6xl px-5 pb-6 text-sm text-subtle">{copy.builtWith} <a className="font-semibold text-action" href="https://github.com/rostiq/full-saas">FullSaaS</a></footer>}
-  </>;
+    <main id="main" className={isPublicHome?"mx-auto grid w-full max-w-6xl flex-1 place-items-center px-5":"mx-auto max-w-6xl px-5 py-10 sm:py-16"}>{content}</main>
+    {brand.showCredit&&<footer className="mx-auto max-w-6xl px-5 pb-6 text-sm text-subtle">{copy.builtWith} <a className="font-semibold text-action" href="https://github.com/rostiq/full-saas#cli">FullSaaS</a></footer>}
+  </div>;
 }
