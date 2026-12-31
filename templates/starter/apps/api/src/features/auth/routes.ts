@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import { credentialSchema,signupSchema,authIdentitySchema,type Credential } from '@full-saas/contracts';
+import { credentialSchema,signupSchema,authIdentitySchema,recoveryRequestSchema,recoveryCompletionSchema,type Credential } from '@full-saas/contracts';
 import { localAuthConfig,localAuthOrigin,type AuthBindings } from './config';
 import { createLocalAuthProvider,type LocalAuthProvider } from './provider';
+import { claimRecovery,completedRecovery } from './recovery';
 import { authFailure,authReply,providerRequest,readAuthJson,trustedMutation } from './http';
 
 
@@ -75,11 +76,44 @@ async function verifyEmail(auth:LocalAuthProvider,request:Request){
   }
   return response.ok?authReply(200,{verified:true}):providerFailure(response);
 }
+async function requestRecovery(auth:LocalAuthProvider,request:Request){
+  const data=await readAuthJson(request);
+  if(!data.ok)return authFailure(data.status);
+  const parsed=recoveryRequestSchema.safeParse(data.body);
+  if(!parsed.success)return authFailure(400);
+  const response=await auth.handler(providerRequest(request,{...parsed.data,redirectTo:'/'}));
+  return response.ok?authReply(202,{accepted:true}):providerFailure(response);
+}
+async function resetPassword(config:NonNullable<ReturnType<typeof localAuthConfig>>,request:Request){
+  const data=await readAuthJson(request);
+  if(!data.ok)return authFailure(data.status);
+  const parsed=recoveryCompletionSchema.safeParse(data.body);
+  if(!parsed.success)return authFailure(400);
+  const claim=await claimRecovery(config.db,parsed.data.token);
+  if(!claim)return authFailure(401);
+  const auth=createLocalAuthProvider({...config,recovery:claim});
+  try{
+    const response=await auth.handler(providerRequest(request,parsed.data));
+    // A success response alone is not evidence of a password mutation.
+    if(await completedRecovery(config.db,claim))return authReply(200,{reset:true});
+    return response.ok?authFailure(503):providerFailure(response);
+  }catch{
+    // A lost response may have followed the exact committed terminal operation.
+    return await completedRecovery(config.db,claim)?authReply(200,{reset:true}):authFailure(503);
+  }
+}
 const publicGet=['/api/auth/session','/api/auth/verify-email'];
-const publicPost=['/api/auth/sign-up/email','/api/auth/sign-in/email','/api/auth/sign-out'];
+const publicPost=['/api/auth/sign-up/email','/api/auth/sign-in/email','/api/auth/sign-out','/api/auth/request-password-reset','/api/auth/reset-password'];
+async function dispatchMutation(config:NonNullable<ReturnType<typeof localAuthConfig>>,auth:LocalAuthProvider,request:Request,path:string){
+  if(path==='/api/auth/request-password-reset')return requestRecovery(auth,request);
+  if(path==='/api/auth/reset-password')return resetPassword(config,request);
+  if(path==='/api/auth/sign-up/email')return signup(auth,request);
+  if(path==='/api/auth/sign-in/email')return signIn(auth,config.db,request);
+  return signOut(auth,request);
+}
 
 /** The raw provider is never mounted. Only these deliberately guarded local routes
- * are available; password recovery and external activation are separate gates. */
+ * are available; external activation remains a separate gate. */
 export async function handleLocalAuth(request:Request,env:AuthBindings|undefined){
   const path=new URL(request.url).pathname;
   if(!publicGet.includes(path)&&!publicPost.includes(path))return authFailure(404);
@@ -94,8 +128,6 @@ export async function handleLocalAuth(request:Request,env:AuthBindings|undefined
     }
     if(request.method!=='POST')return authFailure(405);
     if(!trustedMutation(request))return authFailure(403);
-    if(path==='/api/auth/sign-up/email')return await signup(auth,request);
-    if(path==='/api/auth/sign-in/email')return await signIn(auth,config.db,request);
-    return await signOut(auth,request);
+    return await dispatchMutation(config,auth,request,path);
   }catch{return authFailure(503)}
 }

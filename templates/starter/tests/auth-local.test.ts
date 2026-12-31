@@ -1,7 +1,6 @@
 import { afterAll,beforeAll,describe,expect,it } from 'vitest';
 import { Miniflare } from 'miniflare';
 import { randomBytes,randomUUID } from 'node:crypto';
-import { hashPassword } from 'better-auth/crypto';
 import { readFileSync } from 'node:fs';
 import { createApp } from '../apps/api/src/app';
 import { authIdentityResponseSchema } from '@full-saas/contracts';
@@ -26,7 +25,7 @@ beforeAll(async()=>{
     }},env:{DB:{type:'d1',id:randomUUID()}},
   }}]});
   db=await mf.getD1Database('DB','local-auth') as unknown as D1Database;
-  for(const file of ['0001_init.sql','0002_auth.sql']){
+  for(const file of ['0001_init.sql','0002_auth.sql','0003_recovery.sql']){
     const source=readFileSync('apps/api/migrations/'+file,'utf8'),separator=source.includes('-- statement-breakpoint')?'-- statement-breakpoint':';';
     for(const stmt of source.split(separator).map(s=>s.trim()).filter(Boolean))await db.prepare(stmt).run();
   }
@@ -39,7 +38,7 @@ describe('guarded local identity API using actual generated D1 migrations',()=>{
     expect((await app.request('https://foreign.invalid/api/auth/session',{},env())).status).toBe(503);
     expect((await get('session')).status).toBe(401);
     expect((await get('mailbox')).status).toBe(404);
-    expect((await post('reset-password',{token:'synthetic',newPassword:user.password})).status).toBe(404);
+    expect((await post('reset-password',{token:'synthetic',newPassword:user.password})).status).toBe(400);
     expect((await post('sign-up/email',{...user,role:'admin'})).status).toBe(400);
     expect((await post('sign-up/email',user,{Origin:'https://foreign.invalid'})).status).toBe(403);
     expect((await post('sign-up/email',user,{'Sec-Fetch-Site':'cross-site'})).status).toBe(403);
@@ -83,6 +82,20 @@ describe('guarded local identity API using actual generated D1 migrations',()=>{
     expect((await get('session',{Cookie:sessionCookie})).status).toBe(401);
     expect((await db.prepare('SELECT count(*) AS n FROM session').first())?.n).toBe(0);
   });
+  async function recoveryToken(email:string){
+    const result=await post('request-password-reset',{email});
+    expect(result.status).toBe(202);
+    expect(await result.json()).toEqual({accepted:true});
+    const mail=await db.prepare("SELECT url FROM auth_local_mail WHERE recipient=? AND purpose='reset_password' ORDER BY created_at DESC LIMIT 1").bind(email).first<{url:string}>();
+    if(!mail)throw Error('Reset email missing');
+    const url=new URL(mail.url);
+    expect(url.origin).toBe(origin);expect(url.pathname).toBe('/');expect(url.search).toBe('');
+    const token=new URLSearchParams(url.hash.slice(1)).get('reset');
+    if(!token)throw Error('Reset token missing');
+    const grant=await db.prepare('SELECT token_digest FROM auth_recovery_grant WHERE user_id=(SELECT id FROM user WHERE email=?)').bind(email).first<{token_digest:string}>();
+    expect(grant?.token_digest).toMatch(/^[a-f0-9]{64}$/);expect(grant?.token_digest).not.toBe(token);
+    return token;
+  }
   it('invalidates sessions on password change and fences a login whose verified password predates the change',async()=>{
     // Synthetic fixture only: separate provider-client call pauses just before its session INSERT.
     await db.prepare('DELETE FROM "rateLimit"').run();
@@ -114,14 +127,125 @@ describe('guarded local identity API using actual generated D1 migrations',()=>{
     let timer:ReturnType<typeof setTimeout>|undefined;
     try{
       expect(await Promise.race([barrier.then(()=>true),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),5000)})])).toBe(true);
-      const hashed=await hashPassword('synthetic-new-strong-password-2');
-      await db.prepare('UPDATE account SET password=? WHERE providerId=? AND userId=(SELECT id FROM "user" WHERE email=?)').bind(hashed,'credential',user.email).run();
+      const token=await recoveryToken(user.email);
+      const duplicate=await recoveryToken(user.email);
+      expect(duplicate).toBe(token);
+      const results=await Promise.all([post('reset-password',{token,newPassword:'synthetic-new-strong-password-2'}),post('reset-password',{token,newPassword:'synthetic-new-strong-password-2'})]);
+      expect(results.map(r=>r.status).sort()).toEqual([200,401]);
+      expect((await db.prepare("SELECT state FROM auth_recovery_grant WHERE user_id=(SELECT id FROM user WHERE email=?)").bind(user.email).first())?.state).toBe('consumed');
       if(oldCookie)expect((await get('session',{Cookie:oldCookie})).status).toBe(401);
     }finally{if(timer)clearTimeout(timer);resume()}
     const stale=await pending;
     expect(stale.status).toBe(401);
     expect(stale.headers.getSetCookie()).toHaveLength(0);
     expect((await db.prepare('SELECT count(*) AS n FROM session').first())?.n).toBe(0);
+  });
+  it('rejects replay, expired and unbound credential updates; fresh password works',async()=>{
+    await db.prepare('DELETE FROM "rateLimit"').run();
+    const newPassword='synthetic-new-strong-password-2';
+    expect((await post('sign-in/email',{email:user.email,password:user.password})).status).toBe(401);
+    expect((await post('sign-in/email',{email:user.email,password:newPassword})).status).toBe(200);
+    const token=await recoveryToken(user.email);
+    expect((await post('reset-password',{token,newPassword:'synthetic-next-password-3'},{Origin:'https://foreign.invalid'})).status).toBe(403);
+    const expired=Date.now()-1000;
+    await db.prepare("UPDATE auth_recovery_grant SET expires_at=?").bind(expired).run();
+    expect((await post('reset-password',{token,newPassword:'synthetic-next-password-3'})).status).toBe(401);
+    const fresh=await recoveryToken(user.email);
+    expect(fresh).not.toBe(token);
+    expect((await post('reset-password',{token,newPassword:'synthetic-next-password-3'})).status).toBe(401);
+    await expect(db.prepare("UPDATE account SET password='fake' WHERE providerId='credential'").run()).rejects.toThrow();
+    const r=await post('reset-password',{token:fresh,newPassword:'synthetic-next-password-3'});
+    expect(r.status).toBe(200);
+    expect((await post('reset-password',{token:fresh,newPassword:'synthetic-other-password-4'})).status).toBe(401);
+  });
+  it('denies delayed password writes from a superseded claim even after a fresh reset commits',async()=>{
+    await db.prepare('DELETE FROM "rateLimit"').run();
+    const staleToken=await recoveryToken(user.email);
+    let reached:()=>void=()=>{},resume:()=>void=()=>{};
+    const barrier=new Promise<void>(resolve=>{reached=resolve});
+    const gate=new Promise<void>(resolve=>{resume=resolve});
+    let stopped=false;
+    function wrap(stmt:D1PreparedStatement,sql:string):D1PreparedStatement{
+      return new Proxy(stmt,{get(target,key){
+        if(key==='bind')return (...args:unknown[])=>wrap(target.bind(...args),sql);
+        const value=Reflect.get(target,key);
+        if(typeof value!=='function')return value;
+        if(key==='all'||key==='run'||key==='first'||key==='raw')return async(...args:unknown[])=>{
+          if(!stopped&&/^update ["`]?account\b/i.test(sql)&&sql.includes('recovery_operation_id')){stopped=true;reached();await gate}
+          return Reflect.apply(value,target,args);
+        };
+        return value.bind(target);
+      }});
+    }
+    const delayedDb=new Proxy(db,{get(target,key){
+      if(key==='prepare')return (sql:string)=>wrap(target.prepare(sql),sql);
+      const value=Reflect.get(target,key);return typeof value==='function'?value.bind(target):value;
+    }});
+    const stale=post('reset-password',{token:staleToken,newPassword:'synthetic-stale-password-5'},{},{...env(),DB:delayedDb});
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    try{
+      expect(await Promise.race([barrier.then(()=>true),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),5000)})])).toBe(true);
+      await db.prepare('UPDATE auth_recovery_grant SET expires_at=?').bind(Date.now()-1000).run();
+      const newToken=await recoveryToken(user.email);
+      expect(newToken).not.toBe(staleToken);
+      expect((await post('reset-password',{token:newToken,newPassword:'synthetic-current-password-6'})).status).toBe(200);
+    }finally{if(timer)clearTimeout(timer);resume()}
+    expect((await stale).status).not.toBe(200);
+    expect((await post('sign-in/email',{email:user.email,password:'synthetic-stale-password-5'})).status).toBe(401);
+    expect((await post('sign-in/email',{email:user.email,password:'synthetic-current-password-6'})).status).toBe(200);
+  });
+  it('returns identical recovery acceptance without mailing absent or unverified accounts',async()=>{
+    await db.prepare('DELETE FROM "rateLimit"').run();
+    const unverified={...user,email:'unverified@example.invalid'};
+    expect((await post('sign-up/email',unverified)).status).toBe(202);
+    for(const email of ['absent@example.invalid',unverified.email]){
+      const result=await post('request-password-reset',{email});
+      expect(result.status).toBe(202);expect(await result.json()).toEqual({accepted:true});
+      expect((await db.prepare("SELECT count(*) AS n FROM auth_local_mail WHERE purpose='reset_password' AND recipient=?").bind(email).first())?.n).toBe(0);
+    }
+  });
+  it('keeps existing credentials and sessions on a rejected terminal write; claimed grant cannot replay',async()=>{
+    await db.prepare('DELETE FROM "rateLimit"').run();
+    const login=await post('sign-in/email',{email:user.email,password:'synthetic-current-password-6'});
+    expect(login.status).toBe(200);
+    const cookie=login.headers.getSetCookie().find(value=>value.includes('session_token='))?.split(';')[0];
+    if(!cookie)throw Error('Session cookie missing');
+    const token=await recoveryToken(user.email);
+    await db.prepare("CREATE TRIGGER fixture_reject_write AFTER UPDATE OF password ON account BEGIN SELECT RAISE(ABORT,'synthetic rejected write'); END").run();
+    try{
+      expect((await post('reset-password',{token,newPassword:'synthetic-rejected-password-7'})).status).not.toBe(200);
+      expect((await get('session',{Cookie:cookie})).status).toBe(200);
+      expect((await db.prepare("SELECT state FROM auth_recovery_grant WHERE user_id=(SELECT id FROM user WHERE email=?)").bind(user.email).first())?.state).toBe('claimed');
+    }finally{await db.prepare('DROP TRIGGER fixture_reject_write').run()}
+    expect((await post('reset-password',{token,newPassword:'synthetic-rejected-password-7'})).status).toBe(401);
+    expect((await post('sign-in/email',{email:user.email,password:'synthetic-current-password-6'})).status).toBe(200);
+  });
+  it('reconciles a lost provider response only after the exact terminal password write',async()=>{
+    await db.prepare('DELETE FROM "rateLimit"').run();
+    await db.prepare('UPDATE auth_recovery_grant SET expires_at=?').bind(Date.now()-1000).run();
+    const token=await recoveryToken(user.email);
+    let interrupted=false;
+    function wrap(stmt:D1PreparedStatement,sql:string):D1PreparedStatement{
+      return new Proxy(stmt,{get(target,key){
+        if(key==='bind')return (...args:unknown[])=>wrap(target.bind(...args),sql);
+        const value=Reflect.get(target,key);
+        if(typeof value!=='function')return value;
+        if(key==='all'||key==='run'||key==='first'||key==='raw')return async(...args:unknown[])=>{
+          const result=await Reflect.apply(value,target,args);
+          if(!interrupted&&/^update ["`]?account\b/i.test(sql)&&sql.includes('recovery_operation_id')){interrupted=true;throw Error('synthetic lost response')}
+          return result;
+        };
+        return value.bind(target);
+      }});
+    }
+    const uncertainDb=new Proxy(db,{get(target,key){
+      if(key==='prepare')return (sql:string)=>wrap(target.prepare(sql),sql);
+      const value=Reflect.get(target,key);return typeof value==='function'?value.bind(target):value;
+    }});
+    expect((await post('reset-password',{token,newPassword:'synthetic-reconciled-password-8'},{},{...env(),DB:uncertainDb})).status).toBe(200);
+    expect(interrupted).toBe(true);
+    expect((await post('reset-password',{token,newPassword:'synthetic-replay-password-9'})).status).toBe(401);
+    expect((await post('sign-in/email',{email:user.email,password:'synthetic-reconciled-password-8'})).status).toBe(200);
   });
   it('throttles repeated sign-in failures in the persistent local D1 rate limiter even with spoofed header',async()=>{
     const statuses:number[]=[];

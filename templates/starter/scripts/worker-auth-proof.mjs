@@ -21,7 +21,7 @@ const post=(route,body,headers={})=>mf.dispatchFetch(prefix+route,{
 });
 try{
   const db=await mf.getD1Database('DB','generated-auth-worker-proof');
-  for(const file of ['0001_init.sql','0002_auth.sql']){
+  for(const file of ['0001_init.sql','0002_auth.sql','0003_recovery.sql']){
     const source=readFileSync('apps/api/migrations/'+file,'utf8'),separator=source.includes('-- statement-breakpoint')?'-- statement-breakpoint':';';
     for(const stmt of source.split(separator).map(s=>s.trim()).filter(Boolean))await db.prepare(stmt).run();
   }
@@ -37,7 +37,16 @@ try{
   const cookie=session.split(';')[0];
   const status=await mf.dispatchFetch(prefix+'session',{headers:{Cookie:cookie}});assert.equal(status.status,200);
   assert.equal((await status.json()).user.emailVerified,true);
-  const out=await post('sign-out',{}, {Cookie:cookie});assert.equal(out.status,200);
+  const recovery=await post('request-password-reset',{email:user.email});assert.equal(recovery.status,202);
+  const resetMail=await db.prepare("SELECT url FROM auth_local_mail WHERE purpose='reset_password' AND recipient=?").bind(user.email).first();
+  assert.ok(resetMail?.url);
+  const token=new URLSearchParams(new URL(resetMail.url).hash.slice(1)).get('reset');
+  const newPassword='synthetic-new-worker-password-4';
+  const reset=await post('reset-password',{token,newPassword});assert.equal(reset.status,200);
+  const newLogin=await post('sign-in/email',{email:user.email,password:newPassword});assert.equal(newLogin.status,200);
+  const newSession=newLogin.headers.get('set-cookie');assert.ok(newSession);
+  const newCookie=newSession.split(';')[0];
+  const out=await post('sign-out',{}, {Cookie:newCookie});assert.equal(out.status,200);
   assert.equal((await mf.dispatchFetch(prefix+'session',{headers:{Cookie:cookie}})).status,401);
-  console.log('Built Worker: local verification, real credential login, session and revocation passed.');
+  console.log('Built Worker: local verification, real credential login, password recovery, session and revocation passed.');
 }finally{await mf.dispose()}
