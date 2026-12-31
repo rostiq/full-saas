@@ -43,7 +43,9 @@ test('real local signup, verification, login, logout, recovery and accessible EN
   await page.getByRole('link',{name:'Sign in'}).click();
   await page.getByLabel('Email address',{exact:true}).fill(email);
   await page.getByLabel('Password',{exact:true}).fill(password);
+  const firstLogin=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/auth/sign-in/email'&&response.request().method()==='POST');
   await page.getByRole('button',{name:'Sign in'}).click();
+  expect((await firstLogin).status()).toBe(200);
   await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible();
@@ -62,7 +64,9 @@ test('real local signup, verification, login, logout, recovery and accessible EN
   await page.goto('/login');
   await page.getByLabel('Email address',{exact:true}).fill(email);
   await page.getByLabel('Password',{exact:true}).fill(newPassword);
+  const secondLogin=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/auth/sign-in/email'&&response.request().method()==='POST');
   await page.getByRole('button',{name:'Sign in'}).click();
+  expect((await secondLogin).status()).toBe(200);
   await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
