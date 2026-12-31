@@ -8,3 +8,5 @@ export { Notice,LoadingState,EmptyState,ErrorState,ProblemState } from './feedba
 export { Dialog,ConfirmDialog } from './dialog';
 export { Toast } from './feedback';
 export { ErrorBoundary } from './error-boundary';
+export { DataTable,DataPagination } from './data-table';
+export type { DataColumn,TableSort } from './data-table';
