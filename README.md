@@ -2,10 +2,12 @@
 
 **From zero to production.** A free-first starter generator and AI-friendly engineering standards.
 
+Published npm package: **0.1.0** (foundation and integration checklists). The newer, CI-verified GitHub source includes real local auth and optional modules; it is not yet published to npm.
+
 Install the published CLI from npm:
 
 ```sh
-npx full-saas@latest my-app
+npx full-saas@0.1.0 my-app
 cd my-app
 npm run dev
 ```
@@ -21,6 +23,8 @@ node dist/cli.js demo-app
 cd demo-app
 npm run dev
 ```
+
+For the current source demo, open http://127.0.0.1:5173 after startup. Follow the generated [local setup, first administrator and authoring guide](templates/starter/README.md), [module matrix](docs/INTEGRATIONS.md), and [delivery/recovery guide](templates/starter/docs/release.md); no cloud resources are provisioned by creation.
 
 Optional: add `--storybook` to the creation command for a local component catalog, then run `npm run storybook` (http://127.0.0.1:6006). Its build is included in the generated project's quality gate.
 

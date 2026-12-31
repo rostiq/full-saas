@@ -35,3 +35,14 @@ test('landing assets are local, small and non-blocking', () => {
     assert.ok(png.length < max, `${file}: ${png.length}`);
   }
 });
+
+test('project landing explicitly distinguishes published CLI and verified source demo',()=>{
+  assert.match(html,/v0\.1\.0 is live on npm/u);
+  assert.match(html,/Verified source · not yet on npm/u);
+  assert.match(html,/data-copy="npx full-saas@0\.1\.0 my-project/u);
+  assert.match(html,/node dist\/cli\.js create demo-app --modules storybook --yes/u);
+  assert.match(html,/test-mode Stripe only/u);
+  assert.match(html,/not a hosted account or production deployment/u);
+  assert.ok(html.includes('docs/INTEGRATIONS.md'));
+  assert.ok(html.includes('templates/starter/docs/release.md'));
+});
