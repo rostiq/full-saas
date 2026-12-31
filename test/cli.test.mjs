@@ -18,7 +18,7 @@ test('scaffolds the complete starter without install', t => {
   const result = run(dir, 'sample-app', '--no-install');
   assert.equal(result.status, 0, result.stderr);
   const root = join(dir, 'sample-app');
-  for (const path of ['package.json','package-lock.json','.gitignore','.github/workflows/ci.yml','.agents/skills/modern-saas-developer/SKILL.md','apps/web/src/app/App.tsx','apps/api/wrangler.jsonc','packages/ui/src/index.ts','scripts/check-format.mjs','scripts/security-gate.sh','scripts/local-restore-proof.mjs','AGENTS.md']) assert.ok(existsSync(join(root,path)), path);
+  for (const path of ['package.json','package-lock.json','.gitignore','.github/workflows/ci.yml','.agents/skills/modern-saas-developer/SKILL.md','apps/web/src/app/App.tsx','apps/api/wrangler.jsonc','packages/ui/src/index.ts','scripts/check-format.mjs','scripts/security-gate.sh','scripts/local-restore-proof.mjs','scripts/check-stage-config.mjs','scripts/check-readiness.mjs','.github/workflows/monitor.yml','AGENTS.md']) assert.ok(existsSync(join(root,path)), path);
   assert.equal(JSON.parse(readFileSync(join(root,'package.json'),'utf8')).name,'sample-app');
   assert.equal(JSON.parse(readFileSync(join(root,'package-lock.json'),'utf8')).name,'sample-app');
   assert.ok(readFileSync(join(root,'apps/api/wrangler.jsonc'),'utf8').includes('sample-app-staging'));
@@ -27,6 +27,16 @@ test('scaffolds the complete starter without install', t => {
   assert.match(workflow,/needs: \[quality, e2e, security\]/);
   assert.match(workflow,/test "\$SECURITY" = success/);
   assert.match(workflow,/fetch-depth: 0/);
+  const stage=readFileSync(join(root,'.github/workflows/staging.yml'),'utf8');
+  assert.match(stage,/head_repository.full_name == github.repository/);
+  assert.ok(stage.indexOf('node scripts/check-stage-config.mjs')<stage.indexOf('migrations apply DB --env staging --remote'));
+  assert.ok(stage.indexOf('Reject a superseded staging revision')<stage.indexOf('migrations apply DB --env staging --remote'));
+  assert.match(stage,/node scripts\/check-readiness.mjs/);
+  const monitor=readFileSync(join(root,'.github/workflows/monitor.yml'),'utf8');
+  assert.match(monitor,/ENABLE_MONITORING == 'true'/);
+  assert.match(monitor,/contents: read/);
+  assert.doesNotMatch(monitor,/secrets\.|contents: write|issues: write|wrangler/);
+
   assert.equal(existsSync(join(root,'apps/web/.storybook')),false);
   assert.equal(JSON.parse(readFileSync(join(root,'apps/web/package.json'),'utf8')).devDependencies.storybook,undefined);
   assert.equal(JSON.parse(readFileSync(join(root,'package-lock.json'),'utf8')).packages['node_modules/storybook'],undefined);

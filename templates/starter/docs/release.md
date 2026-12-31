@@ -7,3 +7,11 @@
 5. Monitor health, latency/errors and data invariants after deployment; roll back application code only if the migrated schema is compatible, otherwise forward-fix or use the reviewed recovery plan. Never blindly undo data migrations.
 
 Free-first, no provider account or cloud resources provisioned by creation. Review current provider quotas/pricing before enabling deployment.
+
+## Staging isolation and readiness
+
+Before any remote staging operation, the generated workflow requires the successful CI push from this repository, checks out that exact SHA without persisted credentials, builds it and rejects a superseded main revision. The configuration guard requires distinct project/local/staging/production names, exactly one expected DB binding in each environment, separate valid UUIDs, a non-placeholder staging UUID and a reviewed HTTPS origin. Set PRODUCTION_URL once production exists; identical staging and production origins are rejected. The guard checks committed configuration, not actual ownership in the Cloudflare account: verify the dedicated D1 database/Worker and narrowly scoped staging credentials before enabling it. The staging workflow uses only the staging environment and fixed DB binding with --env staging. No production workflow is enabled.
+
+Readiness checks GET /api/health with no redirects, a bounded response and up to four attempts with a ten-second timeout per attempt. Success requires HTTP 200 and status=ready, api=up, database=up. The job prints only a generic result, not response content or origin details.
+
+Optional free-first monitoring: after reviewing actual Actions quotas, set the repository variable MONITOR_URL to your approved public HTTPS origin and ENABLE_MONITORING=true. A read-only scheduled/manual workflow checks only that origin's fixed readiness endpoint approximately hourly (GitHub scheduled runs may be delayed); it is disabled by default, does not create issues, dispatch releases or use credentials. Failed readiness appears as a failed Actions job. Do not enable it if runner usage would incur charges. For a production incident, investigate first; never automatically run migrations, reset or restore real data.
