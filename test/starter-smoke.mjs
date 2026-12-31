@@ -36,6 +36,10 @@ try {
   run(npm,[...packedAdd,'billing'],offline);
   run(npm,[...packedAdd,'billing'],offline);
   if(!existsSync(join(offline,'docs/billing-integration.md')))throw Error('Packed reviewed checklist not created.');
+  run(npm,['exec','--offline','--yes','--package',tarball,'--','full-saas','offline-pwa','--modules','pwa','--no-install'],base);
+  const offlinePwa=join(base,'offline-pwa');
+  if(existsSync(join(offlinePwa,'node_modules'))||existsSync(join(offlinePwa,'apps/web/.storybook'))||
+     readFileSync(join(offlinePwa,'apps/web/public/pwa-icon-512.png')).readUInt32BE(16)!==512)throw Error('Packed PWA-only offline generation failed.');
   run(npm, ['exec', '--yes', '--package', tarball, '--', 'full-saas', 'sample-app'], base);
   const app = join(base,'sample-app');
   run(npm, ['run','verify'],app);
@@ -44,7 +48,7 @@ try {
     run(npm,['exec','--','playwright','install','--with-deps','chromium'],app);
   }
   run(npm,['run','test:e2e'],app);
-  run(npm, ['exec', '--yes', '--package', tarball, '--', 'full-saas', 'catalog-app', '--storybook'], base);
+  run(npm, ['exec', '--yes', '--package', tarball, '--', 'full-saas', 'catalog-app', '--modules', 'storybook,pwa'], base);
   const catalog = join(base, 'catalog-app');
   run(npm, ['run', 'verify'], catalog);
   run(npm, ['audit', '--audit-level=high'], catalog);
@@ -54,4 +58,5 @@ try {
     if (!index.entries[id]) throw new Error('Missing Storybook story: ' + id);
   }
   run(npm, ['exec', '--', 'playwright', 'test', '--config', 'playwright.storybook.config.ts'], catalog);
+  run(npm,['run','test:pwa'],catalog);
 } finally { rmSync(base,{recursive:true,force:true}); }

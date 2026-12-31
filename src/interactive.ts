@@ -1,6 +1,6 @@
 import { createInterface } from 'node:readline/promises';
 import { completeCreation,validateName,type CreateInput,type CreateOptions } from './create-options.js';
-import { resolveModules } from './modules.js';
+import { resolveModules,moduleManifest,type ModuleId } from './modules.js';
 
 type Question=(label:string)=>Promise<string>;
 function yesNo(answer:string,fallback:boolean):boolean{
@@ -13,7 +13,13 @@ function yesNo(answer:string,fallback:boolean):boolean{
 export async function promptCreation(input:CreateInput,question:Question):Promise<CreateOptions>{
   const name=input.name??(await question('Project name: ')).trim();
   validateName(name);
-  const modules=input.modules??resolveModules(yesNo(await question('Include Storybook? [y/N] '),false)?['storybook']:[]);
+  const choices:ModuleId[]=[];
+  if(!input.modules){
+    for(const id of Object.keys(moduleManifest) as ModuleId[]){
+      if(moduleManifest[id].kind==='overlay'&&yesNo(await question('Include '+moduleManifest[id].label+'? [y/N] '),false))choices.push(id);
+    }
+  }
+  const modules=input.modules??resolveModules(choices);
   const install=input.install??yesNo(await question('Install locked npm dependencies? [Y/n] '),true);
   const options=completeCreation({...input,name,modules,install});
   if(!options.dryRun&&!yesNo(await question('Create '+name+' now? [y/N] '),false))throw Error('Creation cancelled. No changes made.');

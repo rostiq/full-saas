@@ -18,7 +18,7 @@ type PlannedFile={path:string;bytes:Buffer;status:'create'|'unchanged'|'conflict
 
 export function parseAdd(args:readonly string[]):AddOptions{
   const [module,...flags]=args;
-  if(!module||!Object.hasOwn(addManifest,module))throw Error('Available add operations: ci, auth, billing. Select Storybook during creation; upgrading an existing app needs a reviewed dependency migration.');
+  if(!module||!Object.hasOwn(addManifest,module))throw Error('Available add operations: ci, auth, billing. Select optional runtime modules during creation; existing-project upgrades need a reviewed migration.');
   if(flags.some(flag=>!['--dry-run','--json','--yes'].includes(flag))||new Set(flags).size!==flags.length)throw Error('Unknown or duplicate add flag.');
   if(flags.includes('--json')&&!flags.includes('--dry-run'))throw Error('--json requires --dry-run.');
   return {module:module as AddId,dryRun:flags.includes('--dry-run'),json:flags.includes('--json')};
