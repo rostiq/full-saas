@@ -48,7 +48,7 @@ try {
     run(npm,['exec','--','playwright','install','--with-deps','chromium'],app);
   }
   run(npm,['run','test:e2e'],app);
-  run(npm, ['exec', '--yes', '--package', tarball, '--', 'full-saas', 'catalog-app', '--modules', 'storybook,pwa'], base);
+  run(npm, ['exec', '--yes', '--package', tarball, '--', 'full-saas', 'catalog-app', '--modules', 'storybook,pwa,feature-flags'], base);
   const catalog = join(base, 'catalog-app');
   run(npm, ['run', 'verify'], catalog);
   run(npm, ['audit', '--audit-level=high'], catalog);
@@ -59,4 +59,5 @@ try {
   }
   run(npm, ['exec', '--', 'playwright', 'test', '--config', 'playwright.storybook.config.ts'], catalog);
   run(npm,['run','test:pwa'],catalog);
+  run(npm,['run','test:e2e'],catalog);
 } finally { rmSync(base,{recursive:true,force:true}); }
