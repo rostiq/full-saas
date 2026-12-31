@@ -15,11 +15,11 @@ export async function workspaceSummary(request:Request,env:AuthBindings|undefine
   try{
     const session=await verifiedSession(createLocalAuthProvider(config),request);
     if(!session)return authFailure(401);
-    const row=await config.db.prepare(`SELECT EXISTS(SELECT 1 FROM app_metadata WHERE id=1) AS ready,u.preferred_locale,u.preferred_theme,u.name
-      FROM session s JOIN "user" u ON u.id=s.userId WHERE ${verifiedSessionPredicate}`)
-      .bind(session.sessionId,session.user.id,session.user.email).first<PreferenceRow&{ready:number;name:string}>();
+    const row=await config.db.prepare(`SELECT EXISTS(SELECT 1 FROM app_metadata WHERE id=1) AS ready,u.preferred_locale,u.preferred_theme,u.name,a.role='admin' AS can_admin
+      FROM session s JOIN "user" u ON u.id=s.userId JOIN app_account_access a ON a.user_id=u.id WHERE ${verifiedSessionPredicate}`)
+      .bind(session.sessionId,session.user.id,session.user.email).first<PreferenceRow&{ready:number;name:string;can_admin:number}>();
     if(!row)return authFailure(401);
     const health={status:row.ready===1?'ready':'degraded',api:'up',database:row.ready===1?'up':'down'};
-    return authReply(200,workspaceSummarySchema.parse({user:{...session.user,name:row.name},health,preferences:storedPreferences(row)}));
+    return authReply(200,workspaceSummarySchema.parse({user:{...session.user,name:row.name},health,preferences:storedPreferences(row),canAdmin:row.can_admin===1}));
   }catch{return authFailure(503)}
 }

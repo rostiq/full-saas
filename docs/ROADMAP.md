@@ -21,7 +21,7 @@ FullSaaS evolves from a minimal full-stack starter into an immediately usable, l
 | [FS-02](https://github.com/rostiq/full-saas/issues/7) | Design system, theme and localization | Complete | FS-01 |
 | [FS-03](https://github.com/rostiq/full-saas/issues/8) | Authentication and secure sessions | Complete | FS-02 |
 | [FS-04](https://github.com/rostiq/full-saas/issues/9) | Application shell and dashboard | Complete | FS-02, FS-03 |
-| [FS-05](https://github.com/rostiq/full-saas/issues/10) | User profile, settings and administration | In progress | FS-03, FS-04 |
+| [FS-05](https://github.com/rostiq/full-saas/issues/10) | User profile, settings and administration | Done | FS-03, FS-04 |
 | [FS-06](https://github.com/rostiq/full-saas/issues/11) | Universal UI and data workflows | Planned | FS-02, FS-04, FS-05 |
 | [FS-07](https://github.com/rostiq/full-saas/issues/12) | Security, reliability and delivery gates | Planned | FS-03, FS-05, FS-06 |
 | [FS-08](https://github.com/rostiq/full-saas/issues/13) | Modular CLI and agent-friendly configuration | Planned | FS-01, FS-06, FS-07 |
