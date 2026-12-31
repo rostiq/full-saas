@@ -18,34 +18,40 @@ export function trustedRead(request:Request){
   const origin=request.headers.get('Origin'),site=request.headers.get('Sec-Fetch-Site');
   return (origin===null||origin===localAuthOrigin)&&(site===null||site==='same-origin');
 }
-function jsonHeaderStatus(request:Request):number|null{
+function jsonHeaderStatus(request:Request,limit:number):number|null{
   if(request.headers.get('Content-Encoding')!==null||!/^application\/json(?:;\s*charset=utf-8)?$/i.test(request.headers.get('Content-Type')??''))return 400;
   const length=request.headers.get('Content-Length');
   if(length!==null&&!/^\d+$/.test(length))return 400;
-  return length!==null&&Number(length)>authBodyLimit?413:null;
+  return length!==null&&Number(length)>limit?413:null;
 }
-export async function readAuthJson(request:Request):Promise<{ok:true;body:unknown}|{ok:false;status:number}>{
-  const invalidHeaders=jsonHeaderStatus(request);
+function bodyReader(request:Request){
+  return request.body&&!request.bodyUsed&&!request.body.locked?request.body.getReader():null;
+}
+export async function readJsonBytes(request:Request,limit=authBodyLimit):Promise<{ok:true;bytes:Uint8Array<ArrayBuffer>}|{ok:false;status:number}>{
+  const invalidHeaders=jsonHeaderStatus(request,limit);
   if(invalidHeaders!==null)return {ok:false,status:invalidHeaders};
   const length=request.headers.get('Content-Length');
-  if(!request.body||request.bodyUsed||request.body.locked)return {ok:false,status:400};
-  const reader=request.body.getReader();
-  const decoder=new TextDecoder('utf-8',{fatal:true});let total=0,text='';
+  const reader=bodyReader(request);
+  if(!reader)return {ok:false,status:400};
+  const bytes=new Uint8Array(limit);let total=0;
   let timeout:ReturnType<typeof setTimeout>|undefined;
   try{
     const deadline=new Promise<never>((_,reject)=>{timeout=setTimeout(()=>reject(Error('body deadline')),5000)});
     while(true){
       const chunk=await Promise.race([reader.read(),deadline]);
       if(chunk.done)break;
-      total+=chunk.value.byteLength;
-      if(total>authBodyLimit){void reader.cancel().catch(()=>undefined);return {ok:false,status:413}}
-      text+=decoder.decode(chunk.value,{stream:true});
+      if(total+chunk.value.byteLength>limit){void reader.cancel().catch(()=>undefined);return {ok:false,status:413}}
+      bytes.set(chunk.value,total);total+=chunk.value.byteLength;
     }
-    text+=decoder.decode();
     if(length!==null&&total!==Number(length))return {ok:false,status:400};
-    return {ok:true,body:JSON.parse(text)};
+    return {ok:true,bytes:bytes.slice(0,total)};
   }catch{void reader.cancel().catch(()=>undefined);return {ok:false,status:400}}
   finally{if(timeout)clearTimeout(timeout);reader.releaseLock()}
+}
+export async function readAuthJson(request:Request):Promise<{ok:true;body:unknown}|{ok:false;status:number}>{
+  const result=await readJsonBytes(request);
+  if(!result.ok)return result;
+  try{return {ok:true,body:JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(result.bytes))}}catch{return {ok:false,status:400}}
 }
 export function providerRequest(request:Request,body?:unknown){
   const url=new URL(request.url);

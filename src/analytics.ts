@@ -15,8 +15,6 @@ export function analyticsManifest(file:string,content:string):string{
   switch(file){
     case 'packages/contracts/src/index.ts':
       return content+"\nexport { analyticsWindowDays,analyticsMaxCount,analyticsDayMs,analyticsMetrics,analyticsDaySchema,analyticsSummarySchema } from './analytics';\nexport type { AnalyticsMetric,AnalyticsSummary } from './analytics';\n";
-    case 'apps/api/src/features/admin/store.ts':
-      return replace(replace(content,'const actorQuery=','export const actorQuery='),'const actorArgs=','export const actorArgs=');
     case 'apps/api/src/app.ts':{
       const imported=replace(content,"import { adminRoute } from './features/admin/routes';","import { adminRoute } from './features/admin/routes';\nimport { analyticsRoute,trackSuccess } from './features/analytics/routes';");
       const summary=replace(imported,"context=>workspaceSummary(context.req.raw,context.env)","context=>trackSuccess(workspaceSummary(context.req.raw,context.env),context.env,'workspaceReads')");
