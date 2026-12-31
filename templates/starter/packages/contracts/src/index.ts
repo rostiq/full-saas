@@ -19,3 +19,5 @@ export { locales,themes,userPreferencesSchema,profileSchema,profileUpdateSchema 
 export type { Locale,Theme,Preferences,Profile,ProfileUpdate } from './profile';
 export { accountRoles,accountStates,adminUserSchema,adminUserPageSchema,adminAccessUpdateSchema } from './admin';
 export type { AdminUser,AdminUserPage,AdminAccessUpdate } from './admin';
+export { directoryPageSize,directorySorts,sortDirections,adminDirectoryQuerySchema,defaultDirectoryQuery } from './admin';
+export type { AdminDirectoryQuery } from './admin';

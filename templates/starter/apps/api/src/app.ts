@@ -24,6 +24,7 @@ export function createApp(check: DatabaseCheck = checkDatabase) {
   app.all('/api/auth/*', context=>handleLocalAuth(context.req.raw,context.env));
   app.all('/api/app/summary',context=>workspaceSummary(context.req.raw,context.env));
   app.all('/api/app/admin/users',context=>adminRoute(context.req.raw,context.env));
+  app.all('/api/app/admin/users/query',context=>adminRoute(context.req.raw,context.env));
   app.all('/api/app/admin/access',context=>adminRoute(context.req.raw,context.env));
   app.all('/api/app/profile',context=>profileRoute(context.req.raw,context.env));
   app.doc('/api/openapi.json', { openapi: '3.1.0', info: { title: '__PROJECT_NAME__ API', version: '0.1.0' } });
