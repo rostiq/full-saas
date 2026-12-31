@@ -17,3 +17,26 @@ test('API reports healthy using the migrated local D1 database', async ({ reques
   expect(await response.json()).toEqual({ status: 'ready', api: 'up', database: 'up' });
   expect((await request.get('/api/does-not-exist')).status()).toBe(404);
 });
+
+test('preferences persist and remain accessible with long Ukrainian labels', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('uk');
+  await expect(page.getByRole('heading', { name: 'Ваш робочий простір' })).toBeVisible();
+  const language = page.getByRole('combobox', { name: 'Мова' });
+  await expect(language).toHaveValue('uk');
+  expect(await language.evaluate(element => parseFloat(getComputedStyle(element).paddingInlineEnd))).toBeGreaterThanOrEqual(32);
+  await page.getByRole('combobox', { name: 'Тема' }).selectOption('dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
+  await expect(page.getByRole('combobox', { name: 'Тема' })).toHaveValue('dark');
+  await expect(page.getByText('Працює', { exact: true })).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  expect(results.violations).toEqual([]);
+  await page.getByRole('combobox', { name: 'Тема' }).selectOption('system');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});

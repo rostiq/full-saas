@@ -13,6 +13,10 @@ npm run dev
 
 Open http://127.0.0.1:5173. Local D1 migrations run before development starts. No credentials are needed. API: http://127.0.0.1:8787/api/health and /api/openapi.json.
 
+## Appearance and language
+
+Use the header controls to choose English or Ukrainian and light, dark or system theme. Preferences are stored in this browser; no account or API is required. The app initializes the saved preference before rendering. Customize semantic colors in packages/ui/src/theme.css and translated strings in apps/web/src/features/preferences/messages.ts.
+
 ## Structure
 
 - apps/web: feature-oriented frontend and app composition

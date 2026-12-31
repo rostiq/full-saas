@@ -1,33 +1,41 @@
 import { ArrowUpRight, Layers3 } from 'lucide-react';
 import { Card } from '@full-saas/ui';
 import { SystemStatus } from '../features/status/SystemStatus';
+import { PreferenceControls } from '../features/preferences/PreferenceControls';
+import { messages } from '../features/preferences/messages';
+import { usePreferences } from '../features/preferences/usePreferences';
+import type { Preferences } from '../features/preferences/preferences';
 
-export function App() {
+const brandName = '__PROJECT_NAME__';
+export function App({ initialPreferences }: { initialPreferences: Preferences }) {
+  const { preferences, setLocale, setTheme } = usePreferences(initialPreferences);
+  const copy = messages[preferences.locale];
   return (
     <>
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded-control focus:bg-surface focus:p-3">Skip to content</a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded-control focus:bg-surface focus:p-3">{copy.skip}</a>
       <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div className="flex min-w-0 items-center gap-3">
             <div className="shrink-0 rounded-control bg-action p-2 text-action-foreground"><Layers3 size={20} aria-hidden="true" /></div>
-            <span className="truncate font-semibold">__PROJECT_NAME__</span>
+            <span className="truncate font-semibold">{brandName}</span>
           </div>
-          <a className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-action" href="/api/openapi.json">API contract <ArrowUpRight size={14} aria-hidden="true" /></a>
+          <PreferenceControls copy={copy} preferences={preferences} onLocale={setLocale} onTheme={setTheme} />
+          <a className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-action" href="/api/openapi.json">{copy.apiContract} <ArrowUpRight size={14} aria-hidden="true" /></a>
         </div>
       </header>
       <main id="main" className="mx-auto max-w-6xl px-5 py-10 sm:py-16">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Your workspace</h1>
-          <p className="mt-2 max-w-2xl text-subtle">Monitor your starter application and check that your API and database are connected.</p>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{copy.workspace}</h1>
+          <p className="mt-2 max-w-2xl text-subtle">{copy.intro}</p>
         </div>
         <div className="grid gap-5 lg:grid-cols-[2fr_1fr]">
-          <SystemStatus />
+          <SystemStatus copy={copy} />
           <Card aria-labelledby="next-heading">
-            <h2 id="next-heading" className="text-lg font-semibold">Next steps</h2>
+            <h2 id="next-heading" className="text-lg font-semibold">{copy.next}</h2>
             <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-6 text-subtle">
-              <li>Define your first user journey.</li>
-              <li>Reuse the shared UI and add your feature.</li>
-              <li>Run the quality gates before opening a PR.</li>
+              <li>{copy.journey}</li>
+              <li>{copy.reuse}</li>
+              <li>{copy.quality}</li>
             </ol>
           </Card>
         </div>
