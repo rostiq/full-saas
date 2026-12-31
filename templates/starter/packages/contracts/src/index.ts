@@ -8,5 +8,5 @@ export const healthSchema = z.object({
 export const errorSchema = z.object({ error: z.object({ code: z.string(), message: z.string() }) });
 export type Health = z.infer<typeof healthSchema>;
 
-export { credentialSchema,signupSchema,authIdentitySchema,authIdentityResponseSchema,authSignupResponseSchema,authLogoutResponseSchema,recoveryRequestSchema,recoveryCompletionSchema,recoveryCompletedSchema } from './auth';
+export { credentialSchema,signupSchema,authIdentitySchema,authIdentityResponseSchema,authSignupResponseSchema,authLogoutResponseSchema,recoveryRequestSchema,recoveryCompletionSchema,recoveryCompletedSchema,authAdminResponseSchema } from './auth';
 export type { Credential,AuthIdentity } from './auth';

@@ -23,6 +23,7 @@
     "verify": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:worker-auth",
     "db:migrate:local": "npm run migrate:local -w @full-saas/api",
     "auth:mailbox": "node scripts/local-auth-mailbox.mjs",
+    "auth:bootstrap-admin": "node scripts/local-admin-bootstrap.mjs",
     "test:worker-auth": "node scripts/worker-auth-proof.mjs"
   },
   "overrides": {

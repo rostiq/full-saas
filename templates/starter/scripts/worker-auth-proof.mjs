@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomBytes,randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Miniflare } from 'miniflare';
+import { bootstrapQuery } from './local-admin-bootstrap-query.mjs';
 
 const origin='http://127.0.0.1:5173';
 const prefix=origin+'/api/auth/';
@@ -21,7 +22,7 @@ const post=(route,body,headers={})=>mf.dispatchFetch(prefix+route,{
 });
 try{
   const db=await mf.getD1Database('DB','generated-auth-worker-proof');
-  for(const file of ['0001_init.sql','0002_auth.sql','0003_recovery.sql']){
+  for(const file of ['0001_init.sql','0002_auth.sql','0003_recovery.sql','0004_first_administrator.sql']){
     const source=readFileSync('apps/api/migrations/'+file,'utf8'),separator=source.includes('-- statement-breakpoint')?'-- statement-breakpoint':';';
     for(const stmt of source.split(separator).map(s=>s.trim()).filter(Boolean))await db.prepare(stmt).run();
   }
@@ -37,6 +38,9 @@ try{
   const cookie=session.split(';')[0];
   const status=await mf.dispatchFetch(prefix+'session',{headers:{Cookie:cookie}});assert.equal(status.status,200);
   assert.equal((await status.json()).user.emailVerified,true);
+  assert.equal((await mf.dispatchFetch(prefix+'admin',{headers:{Cookie:cookie}})).status,403);
+  assert.equal((await db.prepare(bootstrapQuery(user.email)).all()).results.length,1);
+  assert.equal((await mf.dispatchFetch(prefix+'admin',{headers:{Cookie:cookie}})).status,200);
   const recovery=await post('request-password-reset',{email:user.email});assert.equal(recovery.status,202);
   const resetMail=await db.prepare("SELECT url FROM auth_local_mail WHERE purpose='reset_password' AND recipient=?").bind(user.email).first();
   assert.ok(resetMail?.url);
