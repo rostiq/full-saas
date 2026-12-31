@@ -1,0 +1,35 @@
+name: Release proposal (review only)
+on:
+  workflow_dispatch:
+    inputs:
+      baseline_sha:
+        description: Exact reviewed baseline Git commit SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: release-proposal
+  cancel-in-progress: false
+jobs:
+  proposal:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Generate read-only proposal
+        env:
+          BASELINE_SHA: ${{ inputs.baseline_sha }}
+        run: node scripts/release-proposal.mjs --base "$BASELINE_SHA" > release-proposal.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: release-proposal
+          path: release-proposal.json
+          if-no-files-found: error
+          retention-days: 1
