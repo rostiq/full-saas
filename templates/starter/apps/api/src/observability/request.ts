@@ -8,6 +8,7 @@ const routeClasses={
   '/api/app/admin/users':'admin',
   '/api/app/admin/users/query':'admin',
   '/api/app/admin/access':'admin',
+  '/api/app/admin/audit':'admin',
 } as const;
 type RouteClass=typeof routeClasses[keyof typeof routeClasses]|'auth'|'unknown';
 const methods=['GET','POST','HEAD','OPTIONS','PUT','PATCH','DELETE'] as const;

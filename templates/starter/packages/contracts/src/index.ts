@@ -21,3 +21,5 @@ export { accountRoles,accountStates,adminUserSchema,adminUserPageSchema,adminAcc
 export type { AdminUser,AdminUserPage,AdminAccessUpdate } from './admin';
 export { directoryPageSize,directorySorts,sortDirections,adminDirectoryQuerySchema,defaultDirectoryQuery } from './admin';
 export type { AdminDirectoryQuery } from './admin';
+export { adminAuditPageSchema,auditCursorSchema,auditPageSize } from './admin';
+export type { AdminAuditEntry,AdminAuditPage } from './admin';

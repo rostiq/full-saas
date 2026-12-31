@@ -3,7 +3,7 @@ import { Miniflare } from 'miniflare';
 import { randomBytes,randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createApp } from '../apps/api/src/app';
-import { authAdminResponseSchema,authIdentityResponseSchema,workspaceSummarySchema,profileSchema,adminUserPageSchema,adminUserSchema,defaultDirectoryQuery } from '@full-saas/contracts';
+import { authAdminResponseSchema,authIdentityResponseSchema,workspaceSummarySchema,profileSchema,adminUserPageSchema,adminAuditPageSchema,adminUserSchema,defaultDirectoryQuery } from '@full-saas/contracts';
 import { bootstrapQuery } from '../scripts/local-admin-bootstrap-query.mjs';
 
 const origin='http://127.0.0.1:5173',path='/api/auth/';
@@ -57,6 +57,7 @@ beforeAll(async()=>{
   }}]});
   db=await mf.getD1Database('DB','local-auth') as unknown as D1Database;
   await migrate(db,migrations);
+  await migrate(db,['0020_admin_audit_page.sql']);
 });
 afterAll(async()=>{await mf?.dispose()});
 
@@ -71,6 +72,7 @@ describe('guarded local identity API using actual generated D1 migrations',()=>{
     }
     await upgrade.prepare('INSERT INTO app_first_administrator(singleton,user_id,granted_at) VALUES(1,?,?)').bind('existing-admin',Date.now()).run();
     await migrate(upgrade,migrations.slice(-1));
+    await migrate(upgrade,['0020_admin_audit_page.sql']);
     expect((await upgrade.prepare('SELECT user_id,role,state,revision FROM app_account_access ORDER BY user_id').all()).results).toEqual([
       {user_id:'existing-admin',role:'admin',state:'active',revision:0},
       {user_id:'existing-member',role:'member',state:'active',revision:0},
@@ -529,8 +531,29 @@ describe('guarded local identity API using actual generated D1 migrations',()=>{
     const suspended=adminUserPageSchema.parse(await (await query(adminCookie,{...input,state:'suspended'})).json());
     expect(suspended.users).toHaveLength(0);
     expect((await query(adminCookie,{...input,cursor:'unknown-directory-id'})).status).toBe(409);
+    const audit=(cookie:string,queryString='',headers:Record<string,string>={})=>app.request(origin+'/api/app/admin/audit'+queryString,{headers:{Cookie:cookie,...headers}},env());
+    expect((await audit('')).status).toBe(401);
+    expect((await audit(memberCookie)).status).toBe(403);
+    expect((await audit(adminCookie,'?cursor=x&cursor=y')).status).toBe(400);
+    expect((await audit(adminCookie,'?cursor=')).status).toBe(400);
+    expect((await audit(adminCookie,'?cursor=unknown')).status).toBe(409);
+    expect((await audit(adminCookie,'',{Origin:'https://foreign.invalid'})).status).toBe(403);
+    const future=Date.now()+10000;
+    for(let index=0;index<30;index++){
+      const id='audit-page-'+String(index).padStart(2,'0');
+      await db.prepare("INSERT INTO app_access_audit(operation_id,actor_user_id,target_user_id,previous_role,next_role,previous_state,next_state,previous_revision,next_revision,occurred_at) VALUES(?,?,'directory-00','member','admin','active','active',?,?,?)")
+        .bind(id,admin.id,index,index+1,future).run();
+    }
+    const auditReply=await audit(adminCookie);expect(auditReply.status).toBe(200);
+    expect(auditReply.headers.get('cache-control')).toBe('no-store');
+    const auditPage=adminAuditPageSchema.parse(await auditReply.json());
+    expect(auditPage.items).toHaveLength(25);expect(auditPage.items[0]?.id).toBe('audit-page-29');
+    expect(auditPage.nextCursor).toBe('audit-page-05');
+    const auditNext=adminAuditPageSchema.parse(await (await audit(adminCookie,'?cursor='+auditPage.nextCursor)).json());
+    expect(auditNext.items.slice(0,5).map(item=>item.id)).toEqual(['audit-page-04','audit-page-03','audit-page-02','audit-page-01','audit-page-00']);
     await post('sign-out',{}, {Cookie:adminCookie});
     expect((await query(adminCookie,input)).status).toBe(401);
+    expect((await audit(adminCookie)).status).toBe(401);
   });
   it('throttles repeated sign-in failures in the persistent local D1 rate limiter even with spoofed header',async()=>{
     const statuses:number[]=[];

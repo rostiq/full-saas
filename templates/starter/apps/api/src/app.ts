@@ -28,6 +28,7 @@ export function createApp(check: DatabaseCheck = checkDatabase, failureSink?:Fai
   app.all('/api/app/admin/users',context=>adminRoute(context.req.raw,context.env));
   app.all('/api/app/admin/users/query',context=>adminRoute(context.req.raw,context.env));
   app.all('/api/app/admin/access',context=>adminRoute(context.req.raw,context.env));
+  app.all('/api/app/admin/audit',context=>adminRoute(context.req.raw,context.env));
   app.all('/api/app/profile',context=>profileRoute(context.req.raw,context.env));
   app.doc('/api/openapi.json', { openapi: '3.1.0', info: { title: '__PROJECT_NAME__ API', version: '0.1.0' } });
   app.notFound(context => context.json({ error: { code: 'NOT_FOUND', message: 'Resource not found' } }, 404));
