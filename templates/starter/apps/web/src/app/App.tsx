@@ -8,6 +8,7 @@ import type { InitialAuthLocation } from '../features/auth/location';
 import { useIdentity,type IdentityState } from '../features/auth/useIdentity';
 import { WorkspaceShell } from '../features/workspace/WorkspaceShell';
 import type { WorkspaceRoute } from '../features/workspace/location';
+import { AdminPanel } from '../features/admin/AdminPanel';
 import { ProfilePanel } from '../features/profile/ProfilePanel';
 import type { Profile } from '@full-saas/contracts';
 import { PreferenceControls } from '../features/preferences/PreferenceControls';
@@ -25,9 +26,10 @@ function PublicHome({copy,authCopy,notice}:{copy:Messages;authCopy:AuthMessages;
 }
 function ProtectedWorkspace({state,copy,authCopy,refresh,route,preferences,onSaved}:{state:IdentityState;copy:Messages;authCopy:AuthMessages;refresh:()=>void;route:WorkspaceRoute;preferences:Preferences;onSaved:(profile:Profile)=>void}){
   if(state.kind==='verified'&&state.health){
-    const content=route==='dashboard'?undefined:route==='notFound'?<Card><h1>{copy.notFound}</h1></Card>:
+    const content=route==='dashboard'?undefined:route==='notFound'?<Card><h1>{copy.notFound}</h1></Card>:route==='admin'?
+      (state.canAdmin?<AdminPanel ownId={state.user.id} copy={copy} authCopy={authCopy} onDenied={refresh}/>:<Card><h1>{copy.accessDenied}</h1></Card>):
       <ProfilePanel mode={route} copy={copy} authCopy={authCopy} preferences={preferences} onSaved={onSaved} onDenied={refresh}/>;
-    return <WorkspaceShell copy={copy} health={state.health} onRefresh={refresh} route={route} content={content}/>;
+    return <WorkspaceShell copy={copy} health={state.health} onRefresh={refresh} route={route} content={content} canAdmin={state.canAdmin}/>;
   }
   if(state.kind==='loading')return <p role="status" className="text-subtle">{copy.checking}</p>;
   if(state.kind==='anonymous')return <Card className="mx-auto max-w-md">

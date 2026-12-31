@@ -126,7 +126,7 @@ describe('guarded local identity API using actual generated D1 migrations',()=>{
     expect(status.status).toBe(200);expect(authIdentityResponseSchema.parse(await status.json()).user.id).toBe(payload.user.id);
     const summary=await app.request(workspace(),{headers:{Cookie:sessionCookie}},env());
     expect(summary.status).toBe(200);expect(summary.headers.get('Cache-Control')).toBe('no-store');
-    expect(workspaceSummarySchema.parse(await summary.json())).toEqual({user:payload.user,health:{status:'ready',api:'up',database:'up'},preferences:null});
+    expect(workspaceSummarySchema.parse(await summary.json())).toEqual({user:payload.user,health:{status:'ready',api:'up',database:'up'},preferences:null,canAdmin:false});
     expect((await app.request(workspace(),{headers:{Cookie:sessionCookie,Origin:'https://foreign.invalid'}},env())).status).toBe(403);
     expect((await post('sign-out',{}, {Origin:'https://foreign.invalid',Cookie:sessionCookie})).status).toBe(403);
     const out=await post('sign-out',{}, {Cookie:sessionCookie});
@@ -403,6 +403,9 @@ describe('guarded local identity API using actual generated D1 migrations',()=>{
     const target=page.users.find(entry=>entry.id===member.user.id)!;
     const own=page.users.find(entry=>entry.id===admin.user.id)!;
     expect(target.role).toBe('member');expect(own.role).toBe('admin');
+    const workspace=(cookie:string)=>app.request(origin+'/api/app/summary',{headers:{Cookie:cookie}},env());
+    expect(workspaceSummarySchema.parse(await (await workspace(admin.cookie)).json()).canAdmin).toBe(true);
+    expect(workspaceSummarySchema.parse(await (await workspace(member.cookie)).json()).canAdmin).toBe(false);
     const update={userId:target.id,role:'admin',state:'active',expectedRevision:target.revision,operationId:randomUUID()};
     expect((await change(member.cookie,update)).status).toBe(403);
     expect((await change(admin.cookie,{...update,userId:own.id,expectedRevision:own.revision,role:'member'})).status).toBe(403);

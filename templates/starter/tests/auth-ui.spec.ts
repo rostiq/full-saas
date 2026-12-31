@@ -4,23 +4,26 @@ import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { join,dirname,resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { bootstrapQuery } from '../scripts/local-admin-bootstrap-query.mjs';
 
-function mailLink(email:string,purpose:'verify_email'|'reset_password'){
+function localQuery(sql:string){
   const directory=process.env.FULL_SAAS_E2E_DIR;
   if(!directory)throw Error('Isolated test database unavailable');
   const require=createRequire(new URL('../apps/api/package.json',import.meta.url));
   const wrangler=resolve(dirname(require.resolve('wrangler/package.json')),'bin/wrangler.js');
-  const address=Buffer.from(email,'utf8').toString('hex');
-  const sql=`SELECT url FROM auth_local_mail WHERE recipient=CAST(X'${address}' AS TEXT) AND purpose='${purpose}' ORDER BY created_at DESC LIMIT 1`;
   const output=execFileSync(process.execPath,[wrangler,'d1','execute','DB','--config',join(directory,'wrangler.json'),
     '--persist-to',join(directory,'state'),'--local','--json','--command',sql],{encoding:'utf8',timeout:20_000});
-  const data=JSON.parse(output);
-  const url=data[0]?.results?.[0]?.url;
+  return JSON.parse(output)[0]?.results;
+}
+function mailLink(email:string,purpose:'verify_email'|'reset_password'){
+  const address=Buffer.from(email,'utf8').toString('hex');
+  const rows=localQuery(`SELECT url FROM auth_local_mail WHERE recipient=CAST(X'${address}' AS TEXT) AND purpose='${purpose}' ORDER BY created_at DESC LIMIT 1`);
+  const url=rows?.[0]?.url;
   if(typeof url!=='string')throw Error('Synthetic local mail was not delivered');
   return url;
 }
 
-test('real local signup, verification, login, logout, recovery and accessible EN/UA forms',async({page},testInfo)=>{
+test('real local identity, recovery, settings, scoped administration and accessible EN/UA forms',async({page,browser},testInfo)=>{
   test.setTimeout(60000);
   const email='fixture-'+randomUUID()+'@example.invalid';
   const password='synthetic-browser-password-1',newPassword='synthetic-browser-password-2';
@@ -123,4 +126,56 @@ test('real local signup, verification, login, logout, recovery and accessible EN
   await expect(page).toHaveURL(/\/app$/);
   await expect(page.getByText('Synthetic Updated',{exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  // Ordinary verified account cannot access the direct admin route. Only the
+  // existing explicitly authorized local operator CLI grants the first role.
+  await page.goto('/app/admin');
+  await expect(page.getByRole('heading',{name:'Administrator access is required.'})).toBeVisible();
+  if(testInfo.project.name==='mobile')await page.getByRole('button',{name:'Open navigation'}).click();
+  await expect(page.getByRole('link',{name:'Users',exact:true})).toHaveCount(0);
+  if(testInfo.project.name==='mobile')await page.keyboard.press('Escape');
+  expect((await page.request.get('/api/app/admin/users')).status()).toBe(403);
+  expect(localQuery(bootstrapQuery(email))).toHaveLength(1);
+  await page.reload();
+  await expect(page.getByRole('heading',{name:'User administration'})).toBeVisible();
+  if(testInfo.project.name==='mobile')await page.getByRole('button',{name:'Open navigation'}).click();
+  await expect(page.getByRole('link',{name:'Users',exact:true})).toBeVisible();
+  if(testInfo.project.name==='mobile')await page.keyboard.press('Escape');
+  await expect(page.getByText('Your account — managed by another administrator.')).toBeVisible();
+  const secondEmail='second-'+randomUUID()+'@example.invalid';
+  const second=await browser.newContext({baseURL:'http://127.0.0.1:5173'});
+  try{
+    const member=await second.newPage();
+    await member.goto('/register');
+    await member.getByLabel('Name',{exact:true}).fill('Synthetic Member');
+    await member.getByLabel('Email address',{exact:true}).fill(secondEmail);
+    await member.getByLabel('Password',{exact:true}).fill(password);
+    await member.getByRole('button',{name:'Create account'}).click();
+    await expect(member.getByRole('status')).toContainText('Check your email');
+    await member.goto(mailLink(secondEmail,'verify_email'));
+    await expect(member.getByText('Email verified. You can now sign in.')).toBeVisible();
+    await member.goto('/login');
+    await member.getByLabel('Email address',{exact:true}).fill(secondEmail);
+    await member.getByLabel('Password',{exact:true}).fill(password);
+    await member.getByRole('button',{name:'Sign in'}).click();
+    await expect(member).toHaveURL(/\/app$/);
+    expect((await member.request.get('/api/app/admin/users')).status()).toBe(403);
+    await page.reload();
+    await expect(page.getByRole('heading',{name:'Synthetic Member'})).toBeVisible();
+    const card=page.getByRole('form',{name:'Synthetic Member'});
+    await card.getByRole('combobox',{name:'Role — '+secondEmail}).selectOption('admin');
+    await card.getByRole('button',{name:'Save changes'}).click();
+    await expect(card.getByRole('status')).toContainText('Changes saved');
+    await member.goto('/app/admin');
+    await expect(member.getByRole('heading',{name:'User administration'})).toBeVisible();
+    const adminAxe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+    expect(adminAxe.violations).toEqual([]);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+    await card.getByRole('combobox',{name:'Account state — '+secondEmail}).selectOption('suspended');
+    await card.getByRole('button',{name:'Save changes'}).click();
+    await expect(card.getByRole('status')).toContainText('Changes saved');
+    await member.reload();
+    await expect(member.getByRole('heading',{name:'Sign in to your workspace'})).toBeVisible();
+    expect((await member.request.get('/api/auth/session')).status()).toBe(401);
+    expect((await member.request.get('/api/app/admin/users')).status()).toBe(401);
+  }finally{await second.close()}
 });
