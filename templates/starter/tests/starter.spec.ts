@@ -57,3 +57,14 @@ test('preferences persist and remain accessible with long Ukrainian labels', asy
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
+
+test('public policy routes remain unpublished until explicitly configured',async({page})=>{
+  await page.goto('/');
+  await expect(page.getByRole('link',{name:'Privacy policy'})).toHaveCount(0);
+  await expect(page.getByRole('link',{name:'Terms of use'})).toHaveCount(0);
+  for(const path of ['/privacy','/terms','/unknown-public']){
+    await page.goto(path);
+    await expect(page.getByRole('heading',{name:'Page not found.'})).toBeVisible();
+    await expect(page.getByText('Your workspace starts here.')).toHaveCount(0);
+  }
+});
