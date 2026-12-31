@@ -5,3 +5,6 @@ export { Select } from './select';
 export { brand, applyBrandColors } from './brand';
 export { TextField } from './text-field';
 export { Notice,LoadingState,EmptyState,ErrorState,ProblemState } from './feedback';
+export { Dialog,ConfirmDialog } from './dialog';
+export { Toast } from './feedback';
+export { ErrorBoundary } from './error-boundary';

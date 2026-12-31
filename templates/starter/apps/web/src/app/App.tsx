@@ -26,8 +26,8 @@ function PublicHome({copy,authCopy,notice}:{copy:Messages;authCopy:AuthMessages;
 }
 function ProtectedWorkspace({state,copy,authCopy,refresh,route,preferences,onSaved}:{state:IdentityState;copy:Messages;authCopy:AuthMessages;refresh:()=>void;route:WorkspaceRoute;preferences:Preferences;onSaved:(profile:Profile)=>void}){
   if(state.kind==='verified'&&state.health){
-    const content=route==='dashboard'?undefined:route==='notFound'?<ProblemState title={copy.notFound}/>:route==='admin'?
-      (state.canAdmin?<AdminPanel ownId={state.user.id} copy={copy} authCopy={authCopy} onDenied={refresh}/>:<ProblemState title={copy.accessDenied}/>):
+    const content=route==='dashboard'?undefined:route==='notFound'?<ProblemState code={404} title={copy.notFound}/>:route==='admin'?
+      (state.canAdmin?<AdminPanel ownId={state.user.id} copy={copy} authCopy={authCopy} onDenied={refresh}/>:<ProblemState code={403} title={copy.accessDenied}/>):
       <ProfilePanel mode={route} copy={copy} authCopy={authCopy} preferences={preferences} onSaved={onSaved} onDenied={refresh}/>;
     return <WorkspaceShell copy={copy} health={state.health} onRefresh={refresh} route={route} content={content} canAdmin={state.canAdmin}/>;
   }

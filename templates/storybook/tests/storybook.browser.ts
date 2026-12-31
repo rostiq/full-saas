@@ -33,3 +33,31 @@ test('shared text field associates localized help and errors',async({page})=>{
   const result=await new AxeBuilder({page}).include('#storybook-root').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
   expect(result.violations).toEqual([]);
 });
+
+test('native confirmation supports cancel, focus return and explicit confirmation',async({page})=>{
+  await page.goto('/iframe.html?id=ui-dialog--confirmation&viewMode=story&globals=a11y.manual:!true');
+  const trigger=page.getByRole('button',{name:'Open confirmation'});
+  await trigger.click();
+  const dialog=page.getByRole('dialog',{name:'Confirm example'});
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button',{name:'Cancel'})).toBeFocused();
+  const result=await new AxeBuilder({page}).include('#storybook-root').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  expect(result.violations).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);await expect(trigger).toBeFocused();
+  await expect(page.getByRole('status')).toHaveCount(0);
+  await trigger.click();
+  await dialog.getByRole('button',{name:'Confirm',exact:true}).click();
+  await expect(page.getByRole('status')).toHaveText('Example confirmed.');
+  await expect(trigger).toBeFocused();
+});
+
+test('render failure exposes a safe recovery state without exception details',async({page})=>{
+  await page.goto('/iframe.html?id=ui-errorboundary--fallback&viewMode=story&globals=a11y.manual:!true');
+  await page.getByRole('button',{name:'Trigger example error'}).click();
+  await expect(page.getByRole('heading',{name:'Something went wrong'})).toBeVisible();
+  await expect(page.getByText('500',{exact:true})).toBeVisible();
+  await expect(page.getByText('catalog synthetic fault',{exact:true})).toHaveCount(0);
+  const result=await new AxeBuilder({page}).include('#storybook-root').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  expect(result.violations).toEqual([]);
+});

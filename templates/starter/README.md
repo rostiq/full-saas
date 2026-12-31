@@ -53,3 +53,5 @@ For DB changes, update the Drizzle schema and add a reviewed, backward-compatibl
 See docs/release.md for staged delivery, configuration and recovery. Production deployment is not enabled by default.
 
 The shared UI package includes native `TextField` with associated help and validation, `Select`, `Notice`, `LoadingState` (optional accessible skeleton), `EmptyState`, `ErrorState` with retry, and `ProblemState` for denied or unknown pages. Auth, profile, workspace and administration reuse these primitives while preserving feature-specific validation and server authorization.
+
+The native `Dialog` and `ConfirmDialog` reuse the browser top layer, trap focus, restore the invoking control (or explicit fallback), support Escape/cancel, and disable dismissal during a pending confirmation. Access changes require explicit confirmation before the server mutation; cancellation never submits. `Toast` provides dismissible non-blocking feedback, and `ErrorBoundary` renders a non-sensitive 500-style recovery state rather than exception details.

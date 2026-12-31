@@ -1,10 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { brand, applyBrandColors } from '@full-saas/ui';
+import { brand, applyBrandColors, ErrorBoundary, ProblemState, Button } from '@full-saas/ui';
 import { App } from './app/App';
 import './index.css';
 import { initialAuthLocation } from './features/auth/location';
 import { workspaceLocation } from './features/workspace/location';
+import { messages } from './features/preferences/messages';
 import { applyPreferences, readPreferences } from './features/preferences/preferences';
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing root element');
@@ -14,4 +15,8 @@ document.title = brand.name;
 applyPreferences(preferences);
 const authLocation=initialAuthLocation(new URL(window.location.href));
 if(authLocation.cleanPath)window.history.replaceState(null,'',authLocation.cleanPath);
-createRoot(root).render(<StrictMode><App initialPreferences={preferences} authLocation={authLocation} workspace={workspaceLocation(window.location.pathname)} /></StrictMode>);
+const copy=messages[preferences.locale];
+const workspace=workspaceLocation(window.location.pathname);
+function reload(){window.location.reload()}
+const fallback=<main className="mx-auto max-w-xl px-5 py-10"><ProblemState code={500} title={copy.serviceError} description={copy.serviceErrorDetail} action={<Button onClick={reload}>{copy.refresh}</Button>}/></main>;
+createRoot(root,{onCaughtError:()=>console.error('Application render failed')}).render(<StrictMode><ErrorBoundary fallback={fallback}><App initialPreferences={preferences} authLocation={authLocation} workspace={workspace}/></ErrorBoundary></StrictMode>);
