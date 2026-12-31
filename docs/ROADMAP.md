@@ -6,21 +6,21 @@ FullSaaS evolves from a minimal full-stack starter into an immediately usable, l
 
 [Product requirements](PRODUCT_REQUIREMENTS.md) define the target; [Architecture](ARCHITECTURE.md) defines boundaries. Linked GitHub issues are the source of truth for progress and acceptance criteria; update them with verified evidence rather than duplicating status in multiple files.
 
-## Baseline (2026-12-31)
+## Verified baseline (2026-12-31)
 
-- Main / npm package v0.1.0: CLI, locked npm workspaces, React/Vite/Tailwind, shared Button/Card/StatusBadge, Hono/OpenAPI, Drizzle/D1 readiness, engineering skill, lint/unit/browser tests and CI. The generated app is a readiness dashboard, not a complete user-management SaaS.
-- Authentication/billing commands currently install integration checklists only. No live auth, login, localization, theme switching, protected dashboard or RBAC on main.
+- Main / npm package v0.1.0: CLI, locked npm workspaces, React/Vite/Tailwind, shared Button/Card/StatusBadge, Hono/OpenAPI, Drizzle/D1 readiness, engineering skill, lint/unit/browser tests and CI. The generated source now includes completed FS-01–FS-03; full SaaS administration is not complete.
+- FS-02 and FS-03 are verified complete in source: EN/UA, light/dark/system, scoped brand tokens, real local email/password registration, verified email, session revocation and recovery, explicit first administrator setup and browser auth tests. npm release and production activation remain separate owner-approved gates. FS-04 adds the protected app shell.
 - PR [#5](https://github.com/rostiq/full-saas/pull/5) was merged after its exact head `cb7596a75e7435cdc46cf73d932f601fdaf52ef3` passed CLI, starter and quality-gate in [CI](https://github.com/rostiq/full-saas/actions/runs/52917052489). It adds opt-in Storybook and a scoped patched ws dependency. Merged into main as `732222c58b375463ff5c97d9e6aeb05341f93f46`; not published to npm. Recheck current checks before merge.
-- This roadmap PR is documentation only relative to updated main. Existing code, apps, release workflows and npm version remain unchanged.
+- Linked issues record exact current CI and completion evidence. Npm version/publication remains unchanged.
 
 ## Delivery sequence
 
 | Issue | Milestone | Planning status | Prerequisites |
 | --- | --- | --- | --- |
-| [FS-01](https://github.com/rostiq/full-saas/issues/6) | Foundation and optional Storybook | In progress | — |
-| [FS-02](https://github.com/rostiq/full-saas/issues/7) | Design system, theme and localization | Planned | FS-01 |
-| [FS-03](https://github.com/rostiq/full-saas/issues/8) | Authentication and secure sessions | Planned | FS-02 |
-| [FS-04](https://github.com/rostiq/full-saas/issues/9) | Application shell and dashboard | Planned | FS-02, FS-03 |
+| [FS-01](https://github.com/rostiq/full-saas/issues/6) | Foundation and optional Storybook | Complete | — |
+| [FS-02](https://github.com/rostiq/full-saas/issues/7) | Design system, theme and localization | Complete | FS-01 |
+| [FS-03](https://github.com/rostiq/full-saas/issues/8) | Authentication and secure sessions | Complete | FS-02 |
+| [FS-04](https://github.com/rostiq/full-saas/issues/9) | Application shell and dashboard | In progress | FS-02, FS-03 |
 | [FS-05](https://github.com/rostiq/full-saas/issues/10) | User profile, settings and administration | Planned | FS-03, FS-04 |
 | [FS-06](https://github.com/rostiq/full-saas/issues/11) | Universal UI and data workflows | Planned | FS-02, FS-04, FS-05 |
 | [FS-07](https://github.com/rostiq/full-saas/issues/12) | Security, reliability and delivery gates | Planned | FS-03, FS-05, FS-06 |

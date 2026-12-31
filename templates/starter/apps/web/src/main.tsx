@@ -13,4 +13,4 @@ document.title = brand.name;
 applyPreferences(preferences);
 const authLocation=initialAuthLocation(new URL(window.location.href));
 if(authLocation.cleanPath)window.history.replaceState(null,'',authLocation.cleanPath);
-createRoot(root).render(<StrictMode><App initialPreferences={preferences} authLocation={authLocation} /></StrictMode>);
+createRoot(root).render(<StrictMode><App initialPreferences={preferences} authLocation={authLocation} workspace={window.location.pathname==='/app'} /></StrictMode>);

@@ -11,7 +11,7 @@ const en={
   resetComplete:'Password updated. Sign in with your new password.',
   resetMissing:'Open the reset link from your email, or request a new link.',
   verified:'Email verified. You can now sign in.',verificationFailed:'Email verification failed or expired. Try signing up again.',
-  navigation:'Account',signedIn:'Signed in as',requestReset:'Request reset link',
+  navigation:'Account',signedIn:'Signed in as',requestReset:'Request reset link',workspace:'Open workspace',
 };
 export type AuthMessages=typeof en;
 const uk:AuthMessages={
@@ -25,6 +25,6 @@ const uk:AuthMessages={
   resetComplete:'Пароль оновлено. Увійдіть із новим паролем.',
   resetMissing:'Відкрийте посилання для відновлення з пошти або запитайте нове.',
   verified:'Пошту підтверджено. Тепер можна увійти.',verificationFailed:'Не вдалося підтвердити пошту або посилання прострочено. Спробуйте зареєструватися ще раз.',
-  navigation:'Акаунт',signedIn:'Ви увійшли як',requestReset:'Запитати посилання для відновлення',
+  navigation:'Акаунт',signedIn:'Ви увійшли як',requestReset:'Запитати посилання для відновлення',workspace:'Відкрити робочий простір',
 };
 export const authMessages:Record<Locale,AuthMessages>={en,uk};

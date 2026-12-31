@@ -55,7 +55,7 @@ export function AuthPanel({mode,copy,initialToken}:Props){
       const result=await submitAuth(mode,new FormData(form),token);
       if(!result.ok){setError(result.reason);return}
       form.reset();setToken(null);setDone(true);
-      if(mode==='login')window.location.assign('/');
+      if(mode==='login')window.location.assign('/app');
     }finally{locked.current=false;setBusy(false)}
   }
   const unavailableReset=mode==='reset'&&!token&&!done;

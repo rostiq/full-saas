@@ -1,29 +1,21 @@
-import { useEffect,useState } from 'react';
-import type { AuthIdentity } from '@full-saas/contracts';
 import { Button } from '@full-saas/ui';
-import { readIdentity,signOut } from './api';
 import type { AuthMessages } from './messages';
+import type { IdentityState } from './useIdentity';
 
-export function AuthNavigation({copy}:{copy:AuthMessages}){
-  const [identity,setIdentity]=useState<AuthIdentity|null|undefined>(undefined);
-  const [busy,setBusy]=useState(false);
-  const [error,setError]=useState(false);
-  useEffect(()=>{
-    let current=true;
-    void readIdentity().then(result=>{if(current)setIdentity(result.ok?result.data.user:null)});
-    return ()=>{current=false};
-  },[]);
-  async function logout(){
-    setBusy(true);setError(false);
-    const result=await signOut();
-    if(result.ok){window.location.assign('/');return}
-    setError(true);setBusy(false);
-  }
+interface Props {copy:AuthMessages;state:IdentityState;onLogout:()=>void}
+export function AuthNavigation({copy,state,onLogout}:Props){
   let content;
-  if(identity===undefined)content=<span aria-busy="true" className="text-subtle">{copy.busy}</span>;
-  else if(identity)content=<><span className="max-w-48 truncate" title={identity.name}>{copy.signedIn} {identity.name}</span>
-      <Button variant="secondary" disabled={busy} onClick={()=>void logout()}>{busy?copy.busy:copy.logout}</Button>
-      {error&&<span role="alert" className="text-negative">{copy.unavailable}</span>}</>;
+  if(state.kind==='loading')content=<span aria-busy="true" className="text-subtle">{copy.busy}</span>;
+  else if(state.kind==='verified')content=<details className="relative">
+    <summary className="cursor-pointer rounded-control border border-line px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-action">
+      <span className="inline-block max-w-36 truncate align-middle">{state.user.name}</span><span className="sr-only"> {copy.navigation}</span>
+    </summary>
+    <div className="absolute right-0 z-20 mt-2 grid w-60 max-w-[calc(100vw-2rem)] gap-3 rounded-panel border border-line bg-surface p-4 shadow-sm">
+      <p className="break-all text-subtle">{state.user.email}</p>
+      <a className="font-semibold text-action" href="/app">{copy.workspace}</a>
+      <Button variant="secondary" onClick={onLogout}>{copy.logout}</Button>
+    </div>
+  </details>;
   else content=<><a className="font-semibold text-action" href="/login">{copy.login}</a><a className="font-semibold text-action" href="/register">{copy.register}</a></>;
-  return <nav aria-label={copy.navigation} className="flex max-w-full flex-wrap items-center gap-3 text-sm">{content}</nav>
+  return <nav aria-label={copy.navigation} className="flex max-w-full flex-wrap items-center gap-3 text-sm">{content}</nav>;
 }

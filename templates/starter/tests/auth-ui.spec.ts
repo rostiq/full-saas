@@ -20,7 +20,7 @@ function mailLink(email:string,purpose:'verify_email'|'reset_password'){
   return url;
 }
 
-test('real local signup, verification, login, logout, recovery and accessible EN/UA forms',async({page})=>{
+test('real local signup, verification, login, logout, recovery and accessible EN/UA forms',async({page},testInfo)=>{
   test.setTimeout(60000);
   const email='fixture-'+randomUUID()+'@example.invalid';
   const password='synthetic-browser-password-1',newPassword='synthetic-browser-password-2';
@@ -46,11 +46,35 @@ test('real local signup, verification, login, logout, recovery and accessible EN
   const firstLogin=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/auth/sign-in/email'&&response.request().method()==='POST');
   await page.getByRole('button',{name:'Sign in'}).click();
   expect((await firstLogin).status()).toBe(200);
-  await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible();
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByText('Synthetic Browser',{exact:true})).toBeVisible();
+  await expect(page.getByText('Operational',{exact:true})).toHaveCount(2);
+  await page.getByRole('combobox',{name:'Language'}).selectOption('uk');
+  await expect(page.getByRole('heading',{name:'Ваш робочий простір'})).toBeVisible();
+  await page.getByRole('combobox',{name:'Мова'}).selectOption('en');
+  await page.getByRole('combobox',{name:'Theme'}).selectOption('light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+  await page.getByRole('combobox',{name:'Theme'}).selectOption('system');
+  await page.emulateMedia({colorScheme:'dark'});
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  if(testInfo.project.name==='mobile'){
+    const open=page.getByRole('button',{name:'Open navigation'});
+    await open.click();
+    await expect(page.getByRole('dialog',{name:'Workspace navigation'})).toBeVisible();
+    await expect(page.getByRole('link',{name:'Dashboard'})).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(open).toBeFocused();
+  }else await expect(page.getByRole('navigation',{name:'Workspace navigation'})).toBeVisible();
+  const shellAxe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();expect(shellAxe.violations).toEqual([]);
   await page.reload();
+  await expect(page.getByText('Synthetic Browser',{exact:true})).toBeVisible();
+  await page.locator('summary').focus();await page.keyboard.press('Enter');
   await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   await page.getByRole('button',{name:'Sign out'}).click();
   await expect(page.getByRole('link',{name:'Sign in'})).toBeVisible();
+  await page.goto('/app');await expect(page.getByRole('heading',{name:'Sign in to your workspace'})).toBeVisible();
   await page.goto('/forgot-password');
   await page.getByLabel('Email address',{exact:true}).fill(email);
   await page.getByRole('button',{name:'Request reset link'}).click();
@@ -67,6 +91,7 @@ test('real local signup, verification, login, logout, recovery and accessible EN
   const secondLogin=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/auth/sign-in/email'&&response.request().method()==='POST');
   await page.getByRole('button',{name:'Sign in'}).click();
   expect((await secondLogin).status()).toBe(200);
-  await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible();
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByText('Synthetic Browser',{exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });

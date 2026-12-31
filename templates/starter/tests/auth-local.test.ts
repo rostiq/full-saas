@@ -3,7 +3,7 @@ import { Miniflare } from 'miniflare';
 import { randomBytes,randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createApp } from '../apps/api/src/app';
-import { authAdminResponseSchema,authIdentityResponseSchema } from '@full-saas/contracts';
+import { authAdminResponseSchema,authIdentityResponseSchema,workspaceSummarySchema } from '@full-saas/contracts';
 import { bootstrapQuery } from '../scripts/local-admin-bootstrap-query.mjs';
 
 const origin='http://127.0.0.1:5173',path='/api/auth/';
@@ -65,6 +65,8 @@ describe('guarded local identity API using actual generated D1 migrations',()=>{
     expect(verification.headers.getSetCookie()).toHaveLength(0);
   });
   it('returns only verified identity, never a raw session token; signs out server-side',async()=>{
+    const workspace=()=>origin+'/api/app/summary';
+    expect((await app.request(workspace(),{},env())).status).toBe(401);
     const login=await post('sign-in/email',{email:user.email,password:user.password});
     expect(login.status).toBe(200);
     const payload=authIdentityResponseSchema.parse(await login.json());
@@ -77,11 +79,44 @@ describe('guarded local identity API using actual generated D1 migrations',()=>{
     sessionCookie=cookie.split(';')[0]??'';
     const status=await get('session',{Cookie:sessionCookie});
     expect(status.status).toBe(200);expect(authIdentityResponseSchema.parse(await status.json()).user.id).toBe(payload.user.id);
+    const summary=await app.request(workspace(),{headers:{Cookie:sessionCookie}},env());
+    expect(summary.status).toBe(200);expect(summary.headers.get('Cache-Control')).toBe('no-store');
+    expect(workspaceSummarySchema.parse(await summary.json())).toEqual({user:payload.user,health:{status:'ready',api:'up',database:'up'}});
+    expect((await app.request(workspace(),{headers:{Cookie:sessionCookie,Origin:'https://foreign.invalid'}},env())).status).toBe(403);
     expect((await post('sign-out',{}, {Origin:'https://foreign.invalid',Cookie:sessionCookie})).status).toBe(403);
     const out=await post('sign-out',{}, {Cookie:sessionCookie});
     expect(out.status).toBe(200);expect(await out.json()).toEqual({signedOut:true});
     expect((await get('session',{Cookie:sessionCookie})).status).toBe(401);
+    expect((await app.request(workspace(),{headers:{Cookie:sessionCookie}},env())).status).toBe(401);
     expect((await db.prepare('SELECT count(*) AS n FROM session').first())?.n).toBe(0);
+  });
+  it('denies a workspace query whose verified session was revoked before the scoped readiness read',async()=>{
+    await db.prepare('DELETE FROM "rateLimit"').run();
+    const login=await post('sign-in/email',{email:user.email,password:user.password});
+    expect(login.status).toBe(200);
+    const cookie=login.headers.getSetCookie().find(value=>value.includes('session_token='))?.split(';')[0];
+    if(!cookie)throw Error('Session cookie missing');
+    let revoked=false;
+    const racing=new Proxy(db,{get(target,key){
+      if(key==='prepare')return (sql:string)=>{
+        const stmt=target.prepare(sql);
+        if(!sql.includes('SELECT EXISTS(SELECT 1 FROM app_metadata'))return stmt;
+        return new Proxy(stmt,{get(object,property){
+          if(property==='bind')return (...args:unknown[])=>{
+            const bound=object.bind(...args);return new Proxy(bound,{get(prepared,field){
+              if(field==='first')return async()=>{
+                revoked=true;await db.prepare('DELETE FROM session WHERE id=?').bind(args[0]).run();return prepared.first();
+              };
+              const value=Reflect.get(prepared,field);return typeof value==='function'?value.bind(prepared):value;
+            }});
+          };
+          const value=Reflect.get(object,property);return typeof value==='function'?value.bind(object):value;
+        }});
+      };
+      const value=Reflect.get(target,key);return typeof value==='function'?value.bind(target):value;
+    }});
+    const result=await app.request(origin+'/api/app/summary',{headers:{Cookie:cookie}},{...env(),DB:racing});
+    expect(result.status).toBe(401);expect(revoked).toBe(true);
   });
   async function recoveryToken(email:string){
     const result=await post('request-password-reset',{email});

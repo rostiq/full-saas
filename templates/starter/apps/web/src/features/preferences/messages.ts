@@ -2,6 +2,8 @@ import type { Locale, Theme } from './preferences';
 const en = {
   builtWith: 'Built with', skip: 'Skip to content', apiContract: 'API contract', language: 'Language', theme: 'Theme',
   light: 'Light', dark: 'Dark', system: 'System',
+  publicIntro:'Your workspace starts here.', publicHint:'A developer-ready starter with reusable building blocks.',
+  signInRequired:'Sign in to your workspace', privateDescription:'Verify your identity to continue.', dashboardNav:'Workspace navigation', dashboard:'Dashboard', openMenu:'Open navigation', closeMenu:'Close navigation', emptyActivity:'No activity has been recorded yet.',
   workspace: 'Your workspace', intro: 'Monitor your starter application and check that your API and database are connected.',
   next: 'Next steps', journey: 'Define your first user journey.', reuse: 'Reuse the shared UI and add your feature.',
   quality: 'Run the quality gates before opening a PR.', status: 'System status',
@@ -12,6 +14,8 @@ export type Messages = typeof en;
 const uk: Messages = {
   builtWith: 'Створено за допомогою', skip: 'Перейти до вмісту', apiContract: 'Контракт API', language: 'Мова', theme: 'Тема',
   light: 'Світла', dark: 'Темна', system: 'Системна',
+  publicIntro:'Ваш робочий простір починається тут.', publicHint:'Готова основа для розробки зі спільними компонентами.',
+  signInRequired:'Увійдіть до робочого простору', privateDescription:'Підтвердьте особу, щоб продовжити.', dashboardNav:'Навігація робочого простору', dashboard:'Огляд', openMenu:'Відкрити навігацію', closeMenu:'Закрити навігацію', emptyActivity:'Поки що немає записів активності.',
   workspace: 'Ваш робочий простір', intro: 'Стежте за станом застосунку та перевіряйте підключення API й бази даних.',
   next: 'Наступні кроки', journey: 'Визначте перший сценарій користувача.', reuse: 'Використайте спільні компоненти та додайте свою функцію.',
   quality: 'Запустіть перевірки якості перед відкриттям PR.', status: 'Стан системи',
