@@ -13,18 +13,22 @@
   "scripts": {
     "dev": "npm run db:migrate:local && npm run build:web && concurrently --kill-others-on-fail --names api,web \"npm run dev:api\" \"npm run dev:web\"",
     "dev:web": "npm run dev -w @full-saas/web",
-    "dev:api": "npm run dev -w @full-saas/api",
+    "dev:api": "node scripts/local-auth-init.mjs && npm run dev -w @full-saas/api",
     "build:web": "npm run build -w @full-saas/web",
     "build": "npm run build:web && npm run bundle -w @full-saas/api",
     "lint": "eslint apps packages tests scripts --max-warnings=0",
     "typecheck": "tsc -p apps/web/tsconfig.json && tsc -p apps/api/tsconfig.json",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "verify": "npm run lint && npm run typecheck && npm test && npm run build",
-    "db:migrate:local": "npm run migrate:local -w @full-saas/api"
+    "verify": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:worker-auth",
+    "db:migrate:local": "npm run migrate:local -w @full-saas/api",
+    "auth:mailbox": "node scripts/local-auth-mailbox.mjs",
+    "test:worker-auth": "node scripts/worker-auth-proof.mjs"
   },
   "overrides": {
-    "miniflare": { "ws": "8.23.4" }
+    "miniflare": {
+      "ws": "8.23.4"
+    }
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.11.0",
@@ -36,6 +40,7 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "typescript": "5.9.3",
     "typescript-eslint": "8.79.0",
-    "vitest": "^4.0.16"
+    "vitest": "^4.0.16",
+    "miniflare": "5.20261217.1"
   }
 }
