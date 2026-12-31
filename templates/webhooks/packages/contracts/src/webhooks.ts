@@ -1,0 +1,10 @@
+import { z } from 'zod';
+export const webhookMaxReceipts=1000;
+export const webhookPageSize=30;
+export const webhookClockSkewMs=300_000;
+export const webhookStatusSchema=z.enum(['healthy','degraded','down']);
+export const webhookEventSchema=z.object({id:z.uuid().refine(id=>id===id.toLowerCase()),type:z.literal('integration.status'),status:webhookStatusSchema}).strict();
+export const webhookReceiptSchema=webhookEventSchema.extend({receivedAt:z.number().int().positive().max(8_640_000_000_000_000)}).strict();
+export const webhookReceiptPageSchema=z.object({receipts:z.array(webhookReceiptSchema).max(webhookPageSize)}).strict();
+export type WebhookEvent=z.infer<typeof webhookEventSchema>;
+export type WebhookReceipt=z.infer<typeof webhookReceiptSchema>;

@@ -2,13 +2,13 @@ import { adminUserPageSchema,adminUserSchema,defaultDirectoryQuery,directoryPage
 import { verifiedSessionPredicate,type VerifiedSession } from '../auth/authorization';
 import { authFailure,authReply } from '../auth/http';
 
-const actorQuery=`SELECT u.id FROM session s JOIN "user" u ON u.id=s.userId
+export const actorQuery=`SELECT u.id FROM session s JOIN "user" u ON u.id=s.userId
   JOIN app_account_access a ON a.user_id=u.id WHERE a.role='admin' AND a.state='active' AND ${verifiedSessionPredicate}`;
 const columns='u.id,u.name,u.email,u.emailVerified,a.role,a.state,a.revision';
 
 type UserRow={id:string;name:string;email:string;emailVerified:number;role:string;state:string;revision:number};
 function user(row:UserRow){return adminUserSchema.parse({id:row.id,name:row.name,email:row.email,emailVerified:row.emailVerified===1,role:row.role,state:row.state,revision:row.revision})}
-const actorArgs=(actor:VerifiedSession)=>[actor.sessionId,actor.user.id,actor.user.email] as const;
+export const actorArgs=(actor:VerifiedSession)=>[actor.sessionId,actor.user.id,actor.user.email] as const;
 
 const sortKeys={id:'u.id',name:'lower(u.name)',email:'lower(u.email)'} as const;
 const directionKeys={asc:{sql:'ASC',compare:'>'},desc:{sql:'DESC',compare:'<'}} as const;
