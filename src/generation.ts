@@ -8,6 +8,7 @@ import { pwaManifest,pwaIcon } from './pwa.js';
 import { featureFlagsManifest } from './feature-flags.js';
 import { notificationsManifest } from './notifications.js';
 import { storageManifest } from './storage.js';
+import { apiKeysManifest } from './api-keys.js';
 
 export function renderProject(packageRoot:string,options:CreateOptions):Map<string,Buffer>{
   const core=join(packageRoot,'templates','starter');
@@ -38,7 +39,8 @@ export function renderProject(packageRoot:string,options:CreateOptions):Map<stri
     const web=pwa?pwaManifest(file,catalog):catalog;
     const flags=options.modules.includes('feature-flags')?featureFlagsManifest(file,web):web;
     const notifications=options.modules.includes('notifications')?notificationsManifest(file,flags):flags;
-    add(file,Buffer.from(options.modules.includes('storage')?storageManifest(file,notifications):notifications));
+    const storage=options.modules.includes('storage')?storageManifest(file,notifications):notifications;
+    add(file,Buffer.from(options.modules.includes('api-keys')?apiKeysManifest(file,storage):storage));
   }
   for(const [file,data] of freshStandards(join(packageRoot,'standards')))add(file,data);
   add('.full-saas/project.json',Buffer.from(JSON.stringify({schemaVersion:1,name:options.name,modules:options.modules},null,2)+'\n'));

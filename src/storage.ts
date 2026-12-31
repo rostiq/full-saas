@@ -47,7 +47,7 @@ export async function uploadStorageFile(file:File):Promise<AuthResult<StorageFil
     }
     case 'apps/web/src/app/App.tsx':{
       const imported=replace(content,"import { AdminPanel } from '../features/admin/AdminPanel';","import { AdminPanel } from '../features/admin/AdminPanel';\nimport { StoragePanel } from '../features/storage/StoragePanel';");
-      return replace(imported,"const content=route==='dashboard'?undefined:","const content=route==='dashboard'?undefined:route==='storage'?<StoragePanel copy={copy} onDenied={refresh}/>:");
+      return replace(imported,"    case 'notFound':","    case 'storage':return <StoragePanel copy={copy} onDenied={refresh}/>;\n    case 'notFound':");
     }
     case 'apps/web/src/features/preferences/messages.ts':{
       const en="  administration:'Users',",uk="  administration:'Користувачі',";
