@@ -19,7 +19,8 @@ export function approvalManifest(file:string,content:string):string{
     }
     case 'apps/api/src/features/auth/routes.ts':{
       const anchor="  const response=await auth.handler(providerRequest(request,credential));\n  if(!response.ok)return providerFailure(response);";
-      return replace(content,anchor,"  const response=await auth.handler(providerRequest(request,credential)).catch(()=>null);\n  if(!response)return authFailure(before.success?503:401);\n  if(!response.ok)return !before.success&&response.status!==429?authFailure(401):providerFailure(response);");
+      const login=replace(content,anchor,"  const response=await auth.handler(providerRequest(request,credential)).catch(()=>null);\n  if(!response)return authFailure(before.success?503:401);\n  if(!response.ok)return !before.success&&response.status!==429?authFailure(401):providerFailure(response);");
+      return replace(login,"response.headers.get('Retry-After')","response.headers.get('Retry-After')??response.headers.get('X-Retry-After')");
     }
     case 'apps/web/src/features/admin/AdminPanel.tsx':{
       const imported=replace(content,"import { useCallback,useEffect,useRef,useState,type FormEvent,type ChangeEvent } from 'react';","import { useCallback,useEffect,useRef,useState,type FormEvent,type ChangeEvent } from 'react';\nimport { accountStateLabel } from './approval-label';");
@@ -70,7 +71,7 @@ export function approvalManifest(file:string,content:string):string{
         result=replace(result,"expect(secondNotifications.items).toHaveLength(2)","expect(secondNotifications.items).toHaveLength(3)");
         result=replace(result,".map(event=>event.id)).size).toBe(27)",".map(event=>event.id)).size).toBe(28)");
       }
-      return result;
+      return replace(result,"      if(r.status===429)break;","      if(r.status===429){expect(r.headers.get('Retry-After')).toMatch(/^\\d+$/);break}");
     }
     case 'tests/auth-ui.spec.ts':{
       let result=replace(content,"  await expect(page.getByText('Email verified. You can now sign in.')).toBeVisible();","  await expect(page.getByText('Email verified. Administrator approval is required before sign-in.')).toBeVisible();\n  expect(localQuery(bootstrapQuery(email))).toHaveLength(1);");
@@ -102,7 +103,24 @@ export function approvalManifest(file:string,content:string):string{
     await approvalForm.getByRole('button',{name:'Save changes'}).click();
     await page.getByRole('dialog',{name:'Confirm access change'}).getByRole('button',{name:'Confirm change'}).click();
     await expect(page.getByRole('status')).toContainText('Changes saved');`);
-      return result;
+      result=replace(result,"  test.setTimeout(60000);","  test.setTimeout(90000);");
+      const login="    await member.getByRole('button',{name:'Sign in'}).click();\n    await expect(member).toHaveURL(/\\/app$/);";
+      return replace(result,login,`    const attempt=()=>Promise.all([
+      member.waitForResponse(response=>new URL(response.url()).pathname==='/api/auth/sign-in/email'&&response.request().method()==='POST'),
+      member.getByRole('button',{name:'Sign in'}).click(),
+    ]).then(([response])=>response);
+    let response=await attempt();
+    if(response.status()===429){
+      // Pending login legitimately consumes a slot. Observe the real retry
+      // interval rather than clearing or weakening the browser rate limiter.
+      const retry=response.headers()['retry-after'];expect(retry).toMatch(/^\\d+$/);
+      const interval=Number(retry);
+      expect(interval).toBeGreaterThanOrEqual(0);expect(interval).toBeLessThanOrEqual(10);
+      await new Promise(resolve=>setTimeout(resolve,(interval+1)*1000));
+      response=await attempt();
+    }
+    expect(response.status()).toBe(200);
+    await expect(member).toHaveURL(/\\/app$/);`);
     }
     case 'tests/google-fixtures.ts':{
       const anchor="    const first=await begin();\n    const login=await callback(first);";
