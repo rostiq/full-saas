@@ -3,7 +3,7 @@ import { Miniflare } from 'miniflare';
 import { randomBytes,randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createApp } from '../apps/api/src/app';
-import { authAdminResponseSchema,authIdentityResponseSchema,workspaceSummarySchema,profileSchema } from '@full-saas/contracts';
+import { authAdminResponseSchema,authIdentityResponseSchema,workspaceSummarySchema,profileSchema,adminUserPageSchema,adminUserSchema } from '@full-saas/contracts';
 import { bootstrapQuery } from '../scripts/local-admin-bootstrap-query.mjs';
 
 const origin='http://127.0.0.1:5173',path='/api/auth/';
@@ -19,21 +19,66 @@ function post(route:string,body:unknown,headers:Record<string,string>={},binding
 function get(route:string,headers:Record<string,string>={},bindings=env()){
   return app.request(origin+path+route,{headers},bindings);
 }
+function pauseSessionInsert(db:D1Database){
+  let reached:()=>void=()=>{},resume:()=>void=()=>{};
+  const barrier=new Promise<void>(resolve=>{reached=resolve});
+  const gate=new Promise<void>(resolve=>{resume=resolve});
+  let stopped=false;
+  function wrap(stmt:D1PreparedStatement,sql:string):D1PreparedStatement{
+    return new Proxy(stmt,{get(target,key){
+      if(key==='bind')return (...args:unknown[])=>wrap(target.bind(...args),sql);
+      const value=Reflect.get(target,key);
+      if(typeof value!=='function')return value;
+      if(key==='all'||key==='run'||key==='first'||key==='raw')return async(...args:unknown[])=>{
+        if(!stopped&&/^insert into ["`]?session\b/i.test(sql)){stopped=true;reached();await gate}
+        return Reflect.apply(value,target,args);
+      };
+      return value.bind(target);
+    }});
+  }
+  const racingDb=new Proxy(db,{get(target,key){
+    if(key==='prepare')return (sql:string)=>wrap(target.prepare(sql),sql);
+    const value=Reflect.get(target,key);return typeof value==='function'?value.bind(target):value;
+  }});
+  return {racingDb,barrier,resume};
+}
+const migrations=['0001_init.sql','0002_auth.sql','0003_recovery.sql','0004_first_administrator.sql','0005_profile_preferences.sql','0006_account_access.sql'];
+async function migrate(database:D1Database,files:string[]){
+  for(const file of files){
+    const source=readFileSync('apps/api/migrations/'+file,'utf8'),separator=source.includes('-- statement-breakpoint')?'-- statement-breakpoint':';';
+    for(const stmt of source.split(separator).map(s=>s.trim()).filter(Boolean))await database.prepare(stmt).run();
+  }
+}
 beforeAll(async()=>{
   mf=new Miniflare({host:'127.0.0.1',port:0,cf:false,telemetry:{enabled:false},workers:[{config:{
     name:'local-auth',compatibilityDate:'2026-12-29',manifest:{mainModule:'index.js',modulesRoot:process.cwd(),modules:{
       'index.js':{type:'esm',contents:'export default {fetch(){return new Response("fixture")}}'},
-    }},env:{DB:{type:'d1',id:randomUUID()}},
+    }},env:{DB:{type:'d1',id:randomUUID()},DB_UPGRADE:{type:'d1',id:randomUUID()}},
   }}]});
   db=await mf.getD1Database('DB','local-auth') as unknown as D1Database;
-  for(const file of ['0001_init.sql','0002_auth.sql','0003_recovery.sql','0004_first_administrator.sql','0005_profile_preferences.sql']){
-    const source=readFileSync('apps/api/migrations/'+file,'utf8'),separator=source.includes('-- statement-breakpoint')?'-- statement-breakpoint':';';
-    for(const stmt of source.split(separator).map(s=>s.trim()).filter(Boolean))await db.prepare(stmt).run();
-  }
+  await migrate(db,migrations);
 });
 afterAll(async()=>{await mf?.dispose()});
 
 describe('guarded local identity API using actual generated D1 migrations',()=>{
+  it('upgrades existing accounts preserving only the explicit administrator grant',async()=>{
+    const upgrade=await mf.getD1Database('DB_UPGRADE','local-auth') as unknown as D1Database;
+    await migrate(upgrade,migrations.slice(0,-1));
+    const timestamp=new Date().toISOString();
+    for(const id of ['existing-admin','existing-member']){
+      await upgrade.prepare('INSERT INTO "user"(id,name,email,emailVerified,createdAt,updatedAt,profile_revision,preferred_locale,preferred_theme) VALUES(?,?,?,?,?,?,?,?,?)')
+        .bind(id,id,id+'@example.invalid',1,timestamp,timestamp,4,'uk','dark').run();
+    }
+    await upgrade.prepare('INSERT INTO app_first_administrator(singleton,user_id,granted_at) VALUES(1,?,?)').bind('existing-admin',Date.now()).run();
+    await migrate(upgrade,migrations.slice(-1));
+    expect((await upgrade.prepare('SELECT user_id,role,state,revision FROM app_account_access ORDER BY user_id').all()).results).toEqual([
+      {user_id:'existing-admin',role:'admin',state:'active',revision:0},
+      {user_id:'existing-member',role:'member',state:'active',revision:0},
+    ]);
+    expect((await upgrade.prepare('SELECT profile_revision,preferred_locale,preferred_theme FROM "user" WHERE id=?').bind('existing-member').first())).toEqual({profile_revision:4,preferred_locale:'uk',preferred_theme:'dark'});
+    expect((await upgrade.prepare('SELECT user_id FROM app_first_administrator WHERE singleton=1').first())?.user_id).toBe('existing-admin');
+    await expect(upgrade.prepare("UPDATE app_account_access SET role='member',revision=revision+1,last_operation_id='synthetic-invalid',last_actor_user_id='existing-member' WHERE user_id='existing-admin'").run()).rejects.toThrow();
+  });
   it('fails closed outside explicit loopback configuration, blocks unknown routes and bad origin/role claims',async()=>{
     expect((await app.request(origin+path+'session')).status).toBe(503);
     expect((await app.request('https://foreign.invalid/api/auth/session',{},env())).status).toBe(503);
@@ -139,26 +184,7 @@ describe('guarded local identity API using actual generated D1 migrations',()=>{
     expect(oldLogin.status).toBe(200);
     const oldCookie=oldLogin.headers.getSetCookie().find(value=>value.includes('session_token='))?.split(';')[0];
     expect(oldCookie).toBeDefined();
-    let reached:()=>void=()=>{},resume:()=>void=()=>{};
-    const barrier=new Promise<void>(resolve=>{reached=resolve});
-    const gate=new Promise<void>(resolve=>{resume=resolve});
-    let stopped=false;
-    function wrap(stmt:D1PreparedStatement,sql:string):D1PreparedStatement{
-      return new Proxy(stmt,{get(target,key){
-        if(key==='bind')return (...args:unknown[])=>wrap(target.bind(...args),sql);
-        const value=Reflect.get(target,key);
-        if(typeof value!=='function')return value;
-        if(key==='all'||key==='run'||key==='first'||key==='raw')return async(...args:unknown[])=>{
-          if(!stopped&&/^insert into ["`]?session\b/i.test(sql)){stopped=true;reached();await gate}
-          return Reflect.apply(value,target,args);
-        };
-        return value.bind(target);
-      }});
-    }
-    const racingDb=new Proxy(db,{get(target,key){
-      if(key==='prepare')return (sql:string)=>wrap(target.prepare(sql),sql);
-      const value=Reflect.get(target,key);return typeof value==='function'?value.bind(target):value;
-    }});
+    const {racingDb,barrier,resume}=pauseSessionInsert(db);
     const pending=post('sign-in/email',{email:user.email,password:user.password},{},{...env(),DB:racingDb});
     let timer:ReturnType<typeof setTimeout>|undefined;
     try{
@@ -354,6 +380,96 @@ describe('guarded local identity API using actual generated D1 migrations',()=>{
     expect(profileSchema.parse(await (await getProfile(again)).json())).toEqual(winner);
     const summary=await app.request(origin+'/api/app/summary',{headers:{Cookie:again}},env());
     expect(workspaceSummarySchema.parse(await summary.json()).preferences).toEqual(winner.preferences);
+  });
+  it('enforces scoped authorization, exact role changes, immutable audit and concurrent suspension',async()=>{
+    await db.prepare('DELETE FROM "rateLimit"').run();
+    const list=(cookie:string,query='')=>app.request(origin+'/api/app/admin/users'+query,{headers:{Cookie:cookie}},env());
+    const change=(cookie:string,body:unknown,headers:Record<string,string>={})=>app.request(origin+'/api/app/admin/access',{method:'POST',headers:{Cookie:cookie,Origin:origin,'Content-Type':'application/json',...headers},body:JSON.stringify(body)},env());
+    const identity=async(email:string,password:string)=>{
+      const login=await post('sign-in/email',{email,password});
+      expect(login.status).toBe(200);
+      const cookie=login.headers.getSetCookie().find(value=>value.includes('session_token='))?.split(';')[0];
+      if(!cookie)throw Error('Missing test cookie');
+      return {cookie,user:authIdentityResponseSchema.parse(await login.json()).user,email,password};
+    };
+    const identities=await Promise.all([identity(user.email,'synthetic-reconciled-password-8'),identity('other-admin@example.invalid',user.password)]);
+    const grant=await db.prepare('SELECT user_id FROM app_first_administrator').first<{user_id:string}>();
+    const admin=identities.find(identity=>identity.user.id===grant?.user_id)!;
+    const member=identities.find(identity=>identity.user.id!==grant?.user_id)!;
+    expect((await list('')).status).toBe(401);
+    expect((await list(member.cookie)).status).toBe(403);
+    expect((await list(admin.cookie,'?cursor=a&cursor=b')).status).toBe(400);
+    const page=adminUserPageSchema.parse(await (await list(admin.cookie)).json());
+    const target=page.users.find(entry=>entry.id===member.user.id)!;
+    const own=page.users.find(entry=>entry.id===admin.user.id)!;
+    expect(target.role).toBe('member');expect(own.role).toBe('admin');
+    const update={userId:target.id,role:'admin',state:'active',expectedRevision:target.revision,operationId:randomUUID()};
+    expect((await change(member.cookie,update)).status).toBe(403);
+    expect((await change(admin.cookie,{...update,userId:own.id,expectedRevision:own.revision,role:'member'})).status).toBe(403);
+    expect((await change(admin.cookie,{...update,actorId:member.user.id})).status).toBe(400);
+    expect((await change(admin.cookie,update,{Origin:'https://foreign.invalid'})).status).toBe(403);
+    const rival={...update,operationId:randomUUID()};
+    const updates=await Promise.all([change(admin.cookie,update),change(admin.cookie,rival)]);
+    expect(updates.map(r=>r.status).sort()).toEqual([200,409]);
+    const promoted=adminUserSchema.parse(await updates.find(r=>r.ok)?.json());expect(promoted.role).toBe('admin');
+    const winningInput=updates[0].ok?update:rival;
+    expect(adminUserSchema.parse(await (await change(admin.cookie,winningInput)).json())).toEqual(promoted);
+    expect((await change(admin.cookie,{...winningInput,state:'suspended'})).status).toBe(409);
+    expect((await get('admin',{Cookie:member.cookie})).status).toBe(200);
+    expect((await db.prepare('SELECT count(*) AS n FROM app_access_audit WHERE target_user_id=?').bind(member.user.id).first())?.n).toBe(1);
+    // Force audit failure: the role/state transition and session revocation must roll back.
+    await db.prepare(`CREATE TRIGGER synthetic_audit_failure BEFORE INSERT ON app_access_audit
+      WHEN NEW.next_state='suspended' BEGIN SELECT RAISE(ABORT,'synthetic audit failure'); END`).run();
+    const suspend={userId:member.user.id,role:'admin',state:'suspended',expectedRevision:promoted.revision,operationId:randomUUID()};
+    try{
+      expect((await change(admin.cookie,suspend)).status).toBe(503);
+      expect((await get('admin',{Cookie:member.cookie})).status).toBe(200);
+      expect((await db.prepare('SELECT state FROM app_account_access WHERE user_id=?').bind(member.user.id).first())?.state).toBe('active');
+    }finally{await db.prepare('DROP TRIGGER synthetic_audit_failure').run()}
+    const competing={userId:admin.user.id,role:'admin',state:'suspended',expectedRevision:own.revision,operationId:randomUUID()};
+    const decisions=await Promise.all([change(admin.cookie,suspend),change(member.cookie,competing)]);
+    expect(decisions.filter(r=>r.status===200)).toHaveLength(1);
+    expect(decisions.every(r=>[200,401,403,409].includes(r.status))).toBe(true);
+    const winner=decisions[0].ok?admin:member;
+    const loser=decisions[0].ok?member:admin;
+    expect((await get('session',{Cookie:loser.cookie})).status).toBe(401);
+    expect((await app.request(origin+'/api/app/profile',{headers:{Cookie:loser.cookie}},env())).status).toBe(401);
+    expect((await list(loser.cookie)).status).toBe(401);
+    expect((await get('admin',{Cookie:winner.cookie})).status).toBe(200);
+    expect((await db.prepare("SELECT count(*) AS n FROM app_account_access WHERE role='admin' AND state='active'").first())?.n).toBe(1);
+    expect((await db.prepare('SELECT count(*) AS n FROM session WHERE userId=?').bind(loser.user.id).first())?.n).toBe(0);
+    await db.prepare('DELETE FROM "rateLimit"').run();
+    expect((await post('sign-in/email',{email:loser.email,password:loser.password})).status).toBe(401);
+    await expect(db.prepare("UPDATE app_access_audit SET next_state='active' WHERE target_user_id=?").bind(loser.user.id).run()).rejects.toThrow();
+    expect((await db.prepare('SELECT state FROM app_account_access WHERE user_id=?').bind(loser.user.id).first())?.state).toBe('suspended');
+    const last=await db.prepare('SELECT revision FROM app_account_access WHERE user_id=?').bind(winner.user.id).first<{revision:number}>();
+    expect((await change(winner.cookie,{userId:winner.user.id,role:'member',state:'active',expectedRevision:last?.revision,operationId:randomUUID()})).status).toBe(403);
+  });
+  it('fences a paused login across suspension and reactivation even if active again',async()=>{
+    await db.prepare('DELETE FROM "rateLimit"').run();
+    const active=await db.prepare(`SELECT u.id,u.email,a.revision FROM "user" u JOIN app_account_access a ON a.user_id=u.id
+      WHERE a.role='admin' AND a.state='active'`).first<{id:string;email:string;revision:number}>();
+    const target=await db.prepare(`SELECT u.id,u.email,a.revision FROM "user" u JOIN app_account_access a ON a.user_id=u.id
+      WHERE a.role='admin' AND a.state='suspended'`).first<{id:string;email:string;revision:number}>();
+    if(!active||!target)throw Error('Synthetic fixture missing');
+    const password=(email:string)=>email===user.email?'synthetic-reconciled-password-8':user.password;
+    const login=await post('sign-in/email',{email:active.email,password:password(active.email)});expect(login.status).toBe(200);
+    const cookie=login.headers.getSetCookie().find(value=>value.includes('session_token='))?.split(';')[0]??'';
+    const change=(state:string,revision:number)=>app.request(origin+'/api/app/admin/access',{method:'POST',headers:{Cookie:cookie,Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({userId:target.id,role:'member',state,expectedRevision:revision,operationId:randomUUID()})},env());
+    expect((await change('active',target.revision)).status).toBe(200);
+    const {racingDb,barrier,resume}=pauseSessionInsert(db);
+    const pending=post('sign-in/email',{email:target.email,password:password(target.email)},{},{...env(),DB:racingDb});
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    try{
+      expect(await Promise.race([barrier.then(()=>true),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),5000)})])).toBe(true);
+      expect((await change('suspended',target.revision+1)).status).toBe(200);
+      expect((await change('active',target.revision+2)).status).toBe(200);
+    }finally{if(timer)clearTimeout(timer);resume()}
+    const stale=await pending;
+    expect(stale.status).toBe(401);expect(stale.headers.getSetCookie()).toHaveLength(0);
+    expect((await db.prepare('SELECT count(*) AS n FROM session WHERE userId=?').bind(target.id).first())?.n).toBe(0);
+    await db.prepare('DELETE FROM "rateLimit"').run();
+    expect((await post('sign-in/email',{email:target.email,password:password(target.email)})).status).toBe(200);
   });
   it('throttles repeated sign-in failures in the persistent local D1 rate limiter even with spoofed header',async()=>{
     const statuses:number[]=[];
