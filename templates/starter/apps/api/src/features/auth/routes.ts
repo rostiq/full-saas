@@ -3,7 +3,7 @@ import { credentialSchema,signupSchema,authIdentitySchema,recoveryRequestSchema,
 import { localAuthConfig,localAuthOrigin,type AuthBindings } from './config';
 import { createLocalAuthProvider,type LocalAuthProvider } from './provider';
 import { claimRecovery,completedRecovery } from './recovery';
-import { verifiedSession,verifiedSessionPredicate } from './authorization';
+import { verifiedSession,verifiedSessionPredicate,activeAccessPredicate } from './authorization';
 import { authFailure,authReply,providerRequest,readAuthJson,trustedMutation } from './http';
 
 
@@ -11,7 +11,7 @@ const loginResult=z.object({token:z.string().min(1).max(512),user:authIdentitySc
 const accountRevision=z.object({id:z.string().min(1).max(128),credential_revision:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)});
 
 async function revision(db:D1Database,email:string){
-  const row=await db.prepare('SELECT id,credential_revision FROM "user" WHERE email=?').bind(email).first();
+  const row=await db.prepare(`SELECT u.id,u.credential_revision FROM "user" u WHERE u.email=? AND ${activeAccessPredicate}`).bind(email).first();
   return accountRevision.safeParse(row);
 }
 function providerFailure(response:Response){
@@ -36,9 +36,12 @@ async function login(auth:LocalAuthProvider,db:D1Database,request:Request,creden
   // Never return the provider bearer in JSON. Only the HttpOnly cookie transports it.
   return authReply(200,{user:data.data.user},response.headers);
 }
-async function session(auth:LocalAuthProvider,request:Request){
+async function session(auth:LocalAuthProvider,db:D1Database,request:Request){
   const identity=await verifiedSession(auth,request);
-  return identity?authReply(200,{user:identity.user}):authFailure(401);
+  if(!identity)return authFailure(401);
+  const row=await db.prepare(`SELECT 1 AS allowed FROM session s JOIN "user" u ON u.id=s.userId
+    WHERE ${verifiedSessionPredicate}`).bind(identity.sessionId,identity.user.id,identity.user.email).first<{allowed:number}>();
+  return row?.allowed===1?authReply(200,{user:identity.user}):authFailure(401);
 }
 async function signup(auth:LocalAuthProvider,request:Request){
   const data=await readAuthJson(request);
@@ -106,9 +109,9 @@ async function checkAdmin(auth:LocalAuthProvider,db:D1Database,request:Request){
   if(!identity)return authFailure(401);
   // Recheck the exact verified session and explicit administrator grant together.
   // This read is a proof endpoint, not sufficient authority for future writes.
-  const row=await db.prepare(`SELECT 1 AS allowed FROM app_first_administrator g
+  const row=await db.prepare(`SELECT 1 AS allowed FROM app_account_access g
     JOIN "user" u ON u.id=g.user_id JOIN session s ON s.userId=u.id
-    WHERE ${verifiedSessionPredicate}`)
+    WHERE g.role='admin' AND g.state='active' AND ${verifiedSessionPredicate}`)
     .bind(identity.sessionId,identity.user.id,identity.user.email).first<{allowed:number}>();
   return row?.allowed===1?authReply(200,{authorized:true}):authFailure(403);
 }
@@ -133,7 +136,7 @@ export async function handleLocalAuth(request:Request,env:AuthBindings|undefined
     const auth=createLocalAuthProvider(config);
     if(publicGet.includes(path)){
       if(request.method!=='GET')return authFailure(405);
-      if(path==='/api/auth/session')return await session(auth,request);
+      if(path==='/api/auth/session')return await session(auth,config.db,request);
       if(path==='/api/auth/admin')return await checkAdmin(auth,config.db,request);
       return await verifyEmail(auth,request);
     }

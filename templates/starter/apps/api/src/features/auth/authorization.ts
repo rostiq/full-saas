@@ -11,4 +11,5 @@ export async function verifiedSession(auth:LocalAuthProvider,request:Request):Pr
   const identity=authIdentitySchema.safeParse(data.user);
   return identity.success?{user:identity.data,sessionId:data.session.id}:null;
 }
-export const verifiedSessionPredicate=`s.id=? AND s.userId=? AND u.email=? AND u.emailVerified=1 AND julianday(s.expiresAt)>julianday('now')`;
+export const activeAccessPredicate=`EXISTS(SELECT 1 FROM app_account_access access WHERE access.user_id=u.id AND access.state='active')`;
+export const verifiedSessionPredicate=`s.id=? AND s.userId=? AND u.email=? AND u.emailVerified=1 AND julianday(s.expiresAt)>julianday('now') AND ${activeAccessPredicate}`;

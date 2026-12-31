@@ -22,7 +22,7 @@ const post=(route,body,headers={})=>mf.dispatchFetch(prefix+route,{
 });
 try{
   const db=await mf.getD1Database('DB','generated-auth-worker-proof');
-  for(const file of ['0001_init.sql','0002_auth.sql','0003_recovery.sql','0004_first_administrator.sql','0005_profile_preferences.sql']){
+  for(const file of ['0001_init.sql','0002_auth.sql','0003_recovery.sql','0004_first_administrator.sql','0005_profile_preferences.sql','0006_account_access.sql']){
     const source=readFileSync('apps/api/migrations/'+file,'utf8'),separator=source.includes('-- statement-breakpoint')?'-- statement-breakpoint':';';
     for(const stmt of source.split(separator).map(s=>s.trim()).filter(Boolean))await db.prepare(stmt).run();
   }
@@ -52,6 +52,11 @@ try{
   assert.equal((await mf.dispatchFetch(prefix+'admin',{headers:{Cookie:cookie}})).status,403);
   assert.equal((await db.prepare(bootstrapQuery(user.email)).all()).results.length,1);
   assert.equal((await mf.dispatchFetch(prefix+'admin',{headers:{Cookie:cookie}})).status,200);
+  const adminUsers=origin+'/api/app/admin/users';
+  assert.equal((await mf.dispatchFetch(adminUsers)).status,401);
+  const directory=await mf.dispatchFetch(adminUsers,{headers:{Cookie:cookie}});assert.equal(directory.status,200);
+  const adminPage=await directory.json();assert.equal(adminPage.users.length,1);assert.equal(adminPage.users[0].role,'admin');
+  assert.equal((await mf.dispatchFetch(origin+'/api/app/admin/access',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify({userId:data.user.id,role:'member',state:'active',expectedRevision:adminPage.users[0].revision,operationId:randomUUID()})})).status,403);
   const recovery=await post('request-password-reset',{email:user.email});assert.equal(recovery.status,202);
   const resetMail=await db.prepare("SELECT url FROM auth_local_mail WHERE purpose='reset_password' AND recipient=?").bind(user.email).first();
   assert.ok(resetMail?.url);
@@ -65,5 +70,5 @@ try{
   assert.equal((await mf.dispatchFetch(prefix+'session',{headers:{Cookie:cookie}})).status,401);
   assert.equal((await mf.dispatchFetch(workspace,{headers:{Cookie:cookie}})).status,401);
   assert.equal((await mf.dispatchFetch(workspace,{headers:{Cookie:newCookie}})).status,401);
-  console.log('Built Worker: local verification, real credential login, password recovery, session and revocation passed.');
+  console.log('Built Worker: local verification, real credential login, password recovery, session, admin authorization and revocation passed.');
 }finally{await mf.dispose()}
