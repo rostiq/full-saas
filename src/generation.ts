@@ -5,6 +5,7 @@ import { hash,listFiles,relativeFile } from './files.js';
 import { freshStandards } from './standards.js';
 import { storybookManifest } from './storybook.js';
 import { pwaManifest,pwaIcon } from './pwa.js';
+import { featureFlagsManifest } from './feature-flags.js';
 
 export function renderProject(packageRoot:string,options:CreateOptions):Map<string,Buffer>{
   const core=join(packageRoot,'templates','starter');
@@ -32,7 +33,8 @@ export function renderProject(packageRoot:string,options:CreateOptions):Map<stri
     const file=original==='gitignore.template'?'.gitignore':original==='package-lock.template'?'package-lock.json':original;
     const raw=readFileSync(path,'utf8').replaceAll('__PROJECT_NAME__',options.name);
     const catalog=storybook?storybookManifest(file,raw):raw;
-    add(file,Buffer.from(pwa?pwaManifest(file,catalog):catalog));
+    const web=pwa?pwaManifest(file,catalog):catalog;
+    add(file,Buffer.from(options.modules.includes('feature-flags')?featureFlagsManifest(file,web):web));
   }
   for(const [file,data] of freshStandards(join(packageRoot,'standards')))add(file,data);
   add('.full-saas/project.json',Buffer.from(JSON.stringify({schemaVersion:1,name:options.name,modules:options.modules},null,2)+'\n'));
