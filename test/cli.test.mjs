@@ -23,6 +23,26 @@ test('scaffolds the complete starter without install', t => {
   assert.equal(JSON.parse(readFileSync(join(root,'package-lock.json'),'utf8')).name,'sample-app');
   assert.ok(readFileSync(join(root,'apps/api/wrangler.jsonc'),'utf8').includes('sample-app-staging'));
   assert.equal(run(root,'doctor').status,0);
+  assert.equal(existsSync(join(root,'apps/web/.storybook')),false);
+  assert.equal(JSON.parse(readFileSync(join(root,'apps/web/package.json'),'utf8')).devDependencies.storybook,undefined);
+  assert.equal(JSON.parse(readFileSync(join(root,'package-lock.json'),'utf8')).packages['node_modules/storybook'],undefined);
+});
+test('scaffolds opt-in Storybook with the locked dependencies and quality build', t => {
+  const dir = sandbox(t);
+  const result = run(dir, 'create', 'catalog-app', '--storybook', '--no-install');
+  assert.equal(result.status, 0, result.stderr);
+  const root = join(dir, 'catalog-app');
+  const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const web = JSON.parse(readFileSync(join(root, 'apps/web/package.json'), 'utf8'));
+  const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
+  assert.match(manifest.scripts.verify, /npm run build:storybook$/);
+  assert.ok(manifest.scripts.storybook);
+  assert.equal(lock.name, 'catalog-app');
+  assert.deepEqual(lock.packages['apps/web'].devDependencies, web.devDependencies);
+  assert.equal(lock.packages['node_modules/storybook'].version, web.devDependencies.storybook);
+  for (const path of ['apps/web/.storybook/main.ts', 'apps/web/.storybook/preview.ts', 'apps/web/src/stories/Button.stories.tsx', 'apps/web/src/stories/Card.stories.tsx', 'apps/web/src/stories/StatusBadge.stories.tsx', 'docs/storybook.md']) assert.ok(existsSync(join(root, path)), path);
+  assert.match(readFileSync(join(root, '.gitignore'), 'utf8'), /storybook-static/);
+  assert.notEqual(run(dir, 'invalid-app', '--storybook', '--storybook').status, 0);
 });
 test('refuses traversal, reserved names, flags and existing destination', t => {
   const dir = sandbox(t);

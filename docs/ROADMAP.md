@@ -10,8 +10,8 @@ FullSaaS evolves from a minimal full-stack starter into an immediately usable, l
 
 - Main / npm package v0.1.0: CLI, locked npm workspaces, React/Vite/Tailwind, shared Button/Card/StatusBadge, Hono/OpenAPI, Drizzle/D1 readiness, engineering skill, lint/unit/browser tests and CI. The generated app is a readiness dashboard, not a complete user-management SaaS.
 - Authentication/billing commands currently install integration checklists only. No live auth, login, localization, theme switching, protected dashboard or RBAC on main.
-- PR [#5](https://github.com/rostiq/full-saas/pull/5) is open, mergeable and its exact head `cb7596a75e7435cdc46cf73d932f601fdaf52ef3` passed CLI, starter and quality-gate in [CI](https://github.com/rostiq/full-saas/actions/runs/52917052489). It adds opt-in Storybook and a scoped patched ws dependency. It has not been merged or released. Recheck current checks before merge.
-- This roadmap PR is documentation only. Existing code, apps, release workflows and npm version remain unchanged.
+- PR [#5](https://github.com/rostiq/full-saas/pull/5) was merged after its exact head `cb7596a75e7435cdc46cf73d932f601fdaf52ef3` passed CLI, starter and quality-gate in [CI](https://github.com/rostiq/full-saas/actions/runs/52917052489). It adds opt-in Storybook and a scoped patched ws dependency. Merged into main as `732222c58b375463ff5c97d9e6aeb05341f93f46`; not published to npm. Recheck current checks before merge.
+- This roadmap PR is documentation only relative to updated main. Existing code, apps, release workflows and npm version remain unchanged.
 
 ## Delivery sequence
 
@@ -33,7 +33,7 @@ Security, accessibility, performance, privacy and test coverage are cross-cuttin
 
 ## Release checkpoints
 
-1. **Foundation** — resolve PR #5, establish docs and issue backlog.
+1. **Foundation** — PR #5 merged; complete docs review and issue backlog.
 2. **Usable local core** — FS-02–FS-06 with real authentication, preferences, protected workspace, admin operations and reusable UI.
 3. **Reliable modular starter** — FS-07–FS-08 with security and repeatable module composition verified.
 4. **Integrations and 1.0** — FS-09–FS-11, fully documented, tested release candidate.

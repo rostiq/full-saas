@@ -22,6 +22,8 @@ cd demo-app
 npm run dev
 ```
 
+Optional: add `--storybook` to the creation command for a local component catalog, then run `npm run storybook` (http://127.0.0.1:6006). Its build is included in the generated project's quality gate.
+
 Default creation installs locked npm workspace dependencies; pass `--no-install` to generate offline and install later. No GitHub repository, cloud resource, payment or production deployment is automatically created. Existing paths are refused.
 
 ## Starter stack
@@ -32,7 +34,7 @@ React, strict TypeScript, Vite, Tailwind, Lucide, reusable UI primitives, Hono/C
 
 | Command | Behavior |
 | --- | --- |
-| `full-saas my-app [--no-install]` | Create a new application |
+| `full-saas my-app [--no-install] [--storybook]` | Create a new application |
 | `full-saas init` | Install local engineering skill and AGENTS.md without overwriting existing files |
 | `full-saas doctor` | Static setup audit; not an actual CI or permission assessment |
 | `full-saas verify` | Run the project's verify and browser test scripts after checking required script names |

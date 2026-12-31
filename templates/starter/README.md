@@ -36,6 +36,8 @@ The custom ESLint rules enforce selected complex JSX patterns and static workspa
 
 ## Optional features
 
+Create with `npx full-saas@latest my-app --storybook` to add the shared UI catalog. If selected, run `npm run storybook` and see docs/storybook.md.
+
 No authentication or payments are implemented on purpose. The only sample API exposes non-sensitive read-only readiness and the API contract. Add real server-side authentication/authorization before any private data or mutation route. Add isolated tenant scopes only when the product needs them. Use `full-saas add auth` or `full-saas add billing` after CLI installation to get an integration checklist.
 
 For DB changes, update the Drizzle schema and add a reviewed, backward-compatible SQL migration in apps/api/migrations. Apply it to an isolated local database and verify existing data. Drizzle Kit is not installed by default; adopt it only if its dependency audit is acceptable. Never apply migrations automatically to production.

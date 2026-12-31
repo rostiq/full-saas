@@ -4,7 +4,7 @@
 
 Keep the existing React + strict TypeScript + Vite + Tailwind + Lucide, Hono/Cloudflare Workers, D1/Drizzle, Zod/OpenAPI, npm workspaces, Vitest, Playwright/axe and GitHub Actions. The existing monorepo and feature organization are the foundation; do not migrate frameworks just to implement the roadmap. A modular monolith is preferred, with narrowly scoped feature interfaces and independently selectable integrations. No microservices, mandatory queue, cache, paid provider or new infrastructure by default.
 
-Current code: apps/web is the readiness UI; apps/api exposes readiness/OpenAPI and app_metadata; packages/ui exports Button, Card, StatusBadge and a theme; packages/contracts owns shared schemas. The CLI distributes template files and managed standards. PR #5 is separate; Storybook remains opt-in. The following structure is a target, not a claim of implementation:
+Current code: apps/web is the readiness UI; apps/api exposes readiness/OpenAPI and app_metadata; packages/ui exports Button, Card, StatusBadge and a theme; packages/contracts owns shared schemas. The CLI distributes template files and managed standards. PR #5 is merged into main; Storybook remains opt-in and is not yet published. The following structure is a target, not a claim of implementation:
 
 ```text
 my-app/
@@ -61,7 +61,7 @@ Local D1 requires no Cloudflare account. Synthetic seed data and explicit local 
 
 ## Delivery and verification
 
-Current CI: npm ci, CLI typecheck/node tests, dependency audit, packed default starter smoke (lint, strict typecheck, Vitest, build, E2E, axe). PR #5 expands the opt-in Storybook smoke. Keep stable aggregate quality-gate and existing checks. Add formatting, secrets scanning, auth/RBAC/tenant negative tests, migration tests, visual regression and release tooling in the relevant roadmap phases; optional tools must not become default runtime dependencies.
+Current CI: npm ci, CLI typecheck/node tests, dependency audit, packed default starter smoke (lint, strict typecheck, Vitest, build, E2E, axe). PR #5 expanded the opt-in Storybook smoke. Keep stable aggregate quality-gate and existing checks. Add formatting, secrets scanning, auth/RBAC/tenant negative tests, migration tests, visual regression and release tooling in the relevant roadmap phases; optional tools must not become default runtime dependencies.
 
 Use short-lived branches and protected main. Review current exact commit and required checks before any authorized merge. Staging is separate and opt-in, with synthetic data, smoke checks and no production tokens. Schema migrations are reviewed and backward-compatible; rehearse from previous schema and verify data integrity and restore/forward-fix strategy before promotion. Do not run irreversible migrations automatically. No production deployment, paid service or npm publication without separate explicit owner approval. Existing manually dispatched trusted publishing workflow stays unchanged.
 

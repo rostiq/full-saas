@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -22,4 +22,13 @@ try {
     run(npm,['exec','--','playwright','install','--with-deps','chromium'],app);
   }
   run(npm,['run','test:e2e'],app);
+  run(npm, ['exec', '--yes', '--package', tarball, '--', 'full-saas', 'catalog-app', '--storybook'], base);
+  const catalog = join(base, 'catalog-app');
+  run(npm, ['run', 'verify'], catalog);
+  run(npm, ['audit', '--audit-level=high'], catalog);
+  if (!existsSync(join(catalog, 'apps/web/storybook-static/index.html'))) throw new Error('Missing static Storybook build');
+  const index = JSON.parse(readFileSync(join(catalog, 'apps/web/storybook-static/index.json'), 'utf8'));
+  for (const id of ['ui-button--primary', 'ui-card--default', 'ui-statusbadge--operational']) {
+    if (!index.entries[id]) throw new Error('Missing Storybook story: ' + id);
+  }
 } finally { rmSync(base,{recursive:true,force:true}); }
