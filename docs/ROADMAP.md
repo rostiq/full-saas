@@ -8,7 +8,7 @@ FullSaaS evolves from a minimal full-stack starter into an immediately usable, l
 
 ## Verified baseline (2026-12-31)
 
-- Main / npm package v0.1.0: CLI, locked npm workspaces, React/Vite/Tailwind, shared Button/Card/StatusBadge, Hono/OpenAPI, Drizzle/D1 readiness, engineering skill, lint/unit/browser tests and CI. The generated source now includes completed FS-01–FS-03; full SaaS administration is not complete.
+- Published npm latest is v0.1.0 as verified on 31 December 2026. The exact published source revision is not established by registry metadata. GitHub main has completed FS-01–FS-06, including real local auth, protected workspace, persisted account settings, scoped administration and bounded server-backed UI workflows. FS-07 is in progress; source changes are not equivalent to an npm release.
 - FS-02 and FS-03 are verified complete in source: EN/UA, light/dark/system, scoped brand tokens, real local email/password registration, verified email, session revocation and recovery, explicit first administrator setup and browser auth tests. npm release and production activation remain separate owner-approved gates. FS-04 adds the protected app shell.
 - PR [#5](https://github.com/rostiq/full-saas/pull/5) was merged after its exact head `cb7596a75e7435cdc46cf73d932f601fdaf52ef3` passed CLI, starter and quality-gate in [CI](https://github.com/rostiq/full-saas/actions/runs/52917052489). It adds opt-in Storybook and a scoped patched ws dependency. Merged into main as `732222c58b375463ff5c97d9e6aeb05341f93f46`; not published to npm. Recheck current checks before merge.
 - Linked issues record exact current CI and completion evidence. Npm version/publication remains unchanged.
