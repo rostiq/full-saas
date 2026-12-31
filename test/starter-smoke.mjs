@@ -48,7 +48,7 @@ try {
     run(npm,['exec','--','playwright','install','--with-deps','chromium'],app);
   }
   run(npm,['run','test:e2e'],app);
-  run(npm, ['exec', '--yes', '--package', tarball, '--', 'full-saas', 'catalog-app', '--modules', 'storybook,pwa,feature-flags,notifications,storage,api-keys,analytics,webhooks,google'], base);
+  run(npm, ['exec', '--yes', '--package', tarball, '--', 'full-saas', 'catalog-app', '--modules', 'storybook,pwa,feature-flags,notifications,storage,api-keys,analytics,webhooks,google,multi-tenant'], base);
   const catalog = join(base, 'catalog-app');
   run(npm, ['run', 'verify'], catalog);
   run(npm, ['audit', '--audit-level=high'], catalog);

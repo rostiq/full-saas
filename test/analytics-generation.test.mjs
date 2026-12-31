@@ -22,5 +22,5 @@ test('analytics composes with all modules and follows earlier optional migration
   assert.deepEqual(generationReport(options(all),combo),generationReport(options(reordered),render(reordered)));
   const native=combo.get('tests/auth-local.test.ts').toString();
   assert.match(native,/await migrate\(db,\['0007_notification_reads.sql'\]\);\n  await migrate\(db,\['0008_private_storage.sql'\]\);\n  await migrate\(db,\['0009_api_keys.sql'\]\);\n  await migrate\(db,\['0010_usage_analytics.sql'\]\);/);
-  assert.match(combo.get('apps/web/src/app/App.tsx').toString(),/case 'analytics':return state.canAdmin/);
+  assert.match(combo.get('apps/web/src/app/App.tsx').toString(),/case 'analytics':return restrictedAdmin/);
 });

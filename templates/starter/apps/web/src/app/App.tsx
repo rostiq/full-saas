@@ -25,11 +25,14 @@ function PublicHome({copy,authCopy,notice}:{copy:Messages;authCopy:AuthMessages;
   </section>;
 }
 type WorkspaceContentProps={state:Extract<IdentityState,{kind:'verified'}>;copy:Messages;authCopy:AuthMessages;refresh:()=>void;route:WorkspaceRoute;preferences:Preferences;onSaved:(profile:Profile)=>void};
+function restrictedAdmin(canAdmin:boolean,copy:Messages,content:ReactNode):ReactNode{
+  return canAdmin?content:<ProblemState code={403} title={copy.accessDenied}/>;
+}
 function workspaceContent({state,copy,authCopy,refresh,route,preferences,onSaved}:WorkspaceContentProps):ReactNode{
   switch(route){
     case 'dashboard':return undefined;
     case 'notFound':return <ProblemState code={404} title={copy.notFound}/>;
-    case 'admin':return state.canAdmin?<AdminPanel ownId={state.user.id} copy={copy} authCopy={authCopy} onDenied={refresh}/>:<ProblemState code={403} title={copy.accessDenied}/>;
+    case 'admin':return restrictedAdmin(state.canAdmin,copy,<AdminPanel ownId={state.user.id} copy={copy} authCopy={authCopy} onDenied={refresh}/>);
     default:return <ProfilePanel mode={route} copy={copy} authCopy={authCopy} preferences={preferences} onSaved={onSaved} onDenied={refresh}/>;
   }
 }

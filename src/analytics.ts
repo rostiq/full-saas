@@ -37,7 +37,7 @@ export function analyticsManifest(file:string,content:string):string{
       return replace(content,"item.route!=='admin'||canAdmin","(item.route!=='admin'&&item.route!=='analytics')||canAdmin");
     case 'apps/web/src/app/App.tsx':{
       const imported=replace(content,"import { AdminPanel } from '../features/admin/AdminPanel';","import { AdminPanel } from '../features/admin/AdminPanel';\nimport { AnalyticsPanel } from '../features/analytics/AnalyticsPanel';");
-      return replace(imported,"    case 'notFound':","    case 'analytics':return state.canAdmin?<AnalyticsPanel copy={copy} locale={preferences.locale}/>:<ProblemState code={403} title={copy.accessDenied}/>;\n    case 'notFound':");
+      return replace(imported,"    case 'notFound':","    case 'analytics':return restrictedAdmin(state.canAdmin,copy,<AnalyticsPanel copy={copy} locale={preferences.locale}/>);\n    case 'notFound':");
     }
     case 'apps/web/src/features/preferences/messages.ts':{
       const en="  administration:'Users',",uk="  administration:'Користувачі',";
