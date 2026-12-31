@@ -17,6 +17,7 @@ import { teamsManifest } from './teams.js';
 import { approvalManifest } from './approval.js';
 import { twoFactorManifest } from './two-factor.js';
 import { emailManifest } from './email.js';
+import { billingManifest } from './billing.js';
 
 export function renderProject(packageRoot:string,options:CreateOptions):Map<string,Buffer>{
   const core=join(packageRoot,'templates','starter');
@@ -56,7 +57,8 @@ export function renderProject(packageRoot:string,options:CreateOptions):Map<stri
     const teams=options.modules.includes('teams')?teamsManifest(file,tenant):tenant;
     const approval=options.modules.includes('approval')?approvalManifest(file,teams):teams;
     const factor=options.modules.includes('2fa')?twoFactorManifest(file,approval):approval;
-    add(file,Buffer.from(options.modules.includes('email')?emailManifest(file,factor):factor));
+    const email=options.modules.includes('email')?emailManifest(file,factor):factor;
+    add(file,Buffer.from(options.modules.includes('billing')?billingManifest(file,email):email));
   }
   for(const [file,data] of freshStandards(join(packageRoot,'standards')))add(file,data);
   add('.full-saas/project.json',Buffer.from(JSON.stringify({schemaVersion:1,name:options.name,modules:options.modules},null,2)+'\n'));
