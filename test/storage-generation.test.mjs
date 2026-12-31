@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { completeCreation,parseCreation } from '../dist/create-options.js';
+import { renderProject,generationReport } from '../dist/generation.js';
+const root=fileURLToPath(new URL('../',import.meta.url));
+const options=modules=>completeCreation(parseCreation(['sample-app','--no-install',...(modules?['--modules',modules]:[])]));
+const render=modules=>renderProject(root,options(modules));
+test('storage-only module adds private guarded routes and migration without changing core dependencies',()=>{
+  const core=render(),selected=render('storage');
+  assert.ok(!core.has('apps/api/migrations/0008_private_storage.sql'));
+  assert.ok(!core.has('apps/web/src/features/storage/StoragePanel.tsx'));
+  assert.deepEqual(core.get('package-lock.json'),selected.get('package-lock.json'));
+  assert.match(selected.get('apps/api/src/app.ts').toString(),/storage\/file\/:id/);
+  assert.match(selected.get('apps/web/src/features/workspace/location.ts').toString(),/app\/storage/);
+  assert.match(selected.get('apps/api/migrations/0008_private_storage.sql').toString(),/private storage quota/);
+  assert.match(selected.get('scripts/local-restore-proof.mjs').toString(),/row.privateFiles!==1/);
+});
+test('storage composes with all current modules and applies optional migrations in order',()=>{
+  const all='storage,notifications,feature-flags,pwa,storybook';
+  const alternate='storybook,pwa,feature-flags,storage,notifications';
+  const combo=render(all);
+  assert.deepEqual(generationReport(options(all),combo),generationReport(options(alternate),render(alternate)));
+  assert.deepEqual(combo.get('package-lock.json'),render('storybook').get('package-lock.json'));
+  const native=combo.get('tests/auth-local.test.ts').toString();
+  assert.match(native,/await migrate\(db,\['0007_notification_reads.sql'\]\);\n  await migrate\(db,\['0008_private_storage.sql'\]\);/);
+  assert.match(native,/await migrate\(upgrade,\['0007_notification_reads.sql'\]\);\n    await migrate\(upgrade,\['0008_private_storage.sql'\]\);/);
+  const restore=combo.get('scripts/local-restore-proof.mjs').toString();
+  assert.match(restore,/row.privateFiles!==1/);assert.match(restore,/row.readReceipts!==1/);
+});
