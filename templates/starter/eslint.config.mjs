@@ -5,7 +5,7 @@ import { jsxGovernance } from './scripts/jsx-governance.mjs';
 import { workspaceBoundaries } from './scripts/workspace-boundaries.mjs';
 
 export default [
-  { ignores: ['**/dist/**', '**/.worker-dist/**', '**/.wrangler/**', '**/node_modules/**', 'playwright-report/**', 'test-results/**'] },
+  { ignores: ['**/dist/**', '**/storybook-static/**', '**/.worker-dist/**', '**/.wrangler/**', '**/node_modules/**', 'playwright-report/**', 'test-results/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
