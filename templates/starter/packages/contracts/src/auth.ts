@@ -13,3 +13,7 @@ export const authSignupResponseSchema=z.object({accepted:z.literal(true)}).stric
 export const authLogoutResponseSchema=z.object({signedOut:z.literal(true)}).strict();
 export type Credential=z.infer<typeof credentialSchema>;
 export type AuthIdentity=z.infer<typeof authIdentitySchema>;
+
+export const recoveryRequestSchema=credentialSchema.pick({email:true}).strict();
+export const recoveryCompletionSchema=z.object({token:z.string().regex(/^[A-Za-z0-9]{24}$/),newPassword:credentialSchema.shape.password}).strict();
+export const recoveryCompletedSchema=z.object({reset:z.literal(true)}).strict();
