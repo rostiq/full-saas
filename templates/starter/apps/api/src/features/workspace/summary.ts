@@ -1,13 +1,10 @@
 import { workspaceSummarySchema } from '@full-saas/contracts';
-import { localAuthConfig,localAuthOrigin,type AuthBindings } from '../auth/config';
-import { authFailure,authReply } from '../auth/http';
+import { localAuthConfig,type AuthBindings } from '../auth/config';
+import { authFailure,authReply,trustedRead } from '../auth/http';
 import { createLocalAuthProvider } from '../auth/provider';
 import { verifiedSession,verifiedSessionPredicate } from '../auth/authorization';
+import { storedPreferences,type PreferenceRow } from '../profile/model';
 
-function trustedRead(request:Request){
-  const origin=request.headers.get('Origin'),site=request.headers.get('Sec-Fetch-Site');
-  return (origin===null||origin===localAuthOrigin)&&(site===null||site==='same-origin');
-}
 /** This private readiness read verifies a fresh provider session, then requires
  * the exact unexpired persisted session in the SAME SELECT as readiness data. */
 export async function workspaceSummary(request:Request,env:AuthBindings|undefined){
@@ -18,11 +15,11 @@ export async function workspaceSummary(request:Request,env:AuthBindings|undefine
   try{
     const session=await verifiedSession(createLocalAuthProvider(config),request);
     if(!session)return authFailure(401);
-    const row=await config.db.prepare(`SELECT EXISTS(SELECT 1 FROM app_metadata WHERE id=1) AS ready
+    const row=await config.db.prepare(`SELECT EXISTS(SELECT 1 FROM app_metadata WHERE id=1) AS ready,u.preferred_locale,u.preferred_theme,u.name
       FROM session s JOIN "user" u ON u.id=s.userId WHERE ${verifiedSessionPredicate}`)
-      .bind(session.sessionId,session.user.id,session.user.email).first<{ready:number}>();
+      .bind(session.sessionId,session.user.id,session.user.email).first<PreferenceRow&{ready:number;name:string}>();
     if(!row)return authFailure(401);
     const health={status:row.ready===1?'ready':'degraded',api:'up',database:row.ready===1?'up':'down'};
-    return authReply(200,workspaceSummarySchema.parse({user:session.user,health}));
+    return authReply(200,workspaceSummarySchema.parse({user:{...session.user,name:row.name},health,preferences:storedPreferences(row)}));
   }catch{return authFailure(503)}
 }

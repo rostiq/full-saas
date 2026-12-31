@@ -67,8 +67,37 @@ test('real local signup, verification, login, logout, recovery and accessible EN
     await expect(open).toBeFocused();
   }else await expect(page.getByRole('navigation',{name:'Workspace navigation'})).toBeVisible();
   const shellAxe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();expect(shellAxe.violations).toEqual([]);
+  // Profile and account preferences are persisted on the verified identity,
+  // not merely in this browser. A local preference change loses to saved
+  // account preferences on the next verified workspace load.
+  await page.goto('/app/profile');
+  await expect(page.getByRole('heading',{name:'Your profile'})).toBeVisible();
+  await page.getByLabel('Name',{exact:true}).fill('Synthetic Updated');
+  await page.getByRole('button',{name:'Save changes'}).click();
+  await expect(page.getByRole('status')).toContainText('Changes saved');
+  await expect(page.getByRole('banner').getByText('Synthetic Updated',{exact:true})).toBeVisible();
+  await page.goto('/app/settings');
+  const account=page.getByRole('form',{name:'Account settings'});
+  await account.getByRole('combobox',{name:'Language'}).selectOption('uk');
+  await account.getByRole('combobox',{name:'Theme'}).selectOption('light');
+  await account.getByRole('button',{name:'Save changes'}).click();
+  await expect(page.getByRole('status')).toContainText('Зміни збережено');
   await page.reload();
-  await expect(page.getByText('Synthetic Browser',{exact:true})).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang','uk');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+  await page.getByRole('banner').getByRole('combobox',{name:'Тема'}).selectOption('dark');
+  await page.reload();await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+  const accountUk=page.getByRole('form',{name:'Налаштування акаунта'});
+  await accountUk.getByRole('combobox',{name:'Мова'}).selectOption('en');
+  await accountUk.getByRole('button',{name:'Зберегти зміни'}).click();
+  await expect(page.getByRole('heading',{name:'Account settings'})).toBeVisible();
+  await page.goto('/app/settings/security');
+  await expect(page.getByRole('heading',{name:'Security settings'})).toBeVisible();
+  await expect(page.locator('main').getByText(email,{exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:'Forgot password?'})).toBeVisible();
+  const profileAxe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();expect(profileAxe.violations).toEqual([]);
+  await page.reload();
+  await expect(page.getByText('Synthetic Updated',{exact:true})).toBeVisible();
   await page.locator('summary').focus();await page.keyboard.press('Enter');
   await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
@@ -92,6 +121,6 @@ test('real local signup, verification, login, logout, recovery and accessible EN
   await page.getByRole('button',{name:'Sign in'}).click();
   expect((await secondLogin).status()).toBe(200);
   await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByText('Synthetic Browser',{exact:true})).toBeVisible();
+  await expect(page.getByText('Synthetic Updated',{exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });

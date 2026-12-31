@@ -1,3 +1,4 @@
+import { useCallback,useEffect } from 'react';
 import { ArrowUpRight,Layers3 } from 'lucide-react';
 import { brand,Button,Card } from '@full-saas/ui';
 import { AuthPanel } from '../features/auth/AuthPanel';
@@ -6,6 +7,9 @@ import { authMessages,type AuthMessages } from '../features/auth/messages';
 import type { InitialAuthLocation } from '../features/auth/location';
 import { useIdentity,type IdentityState } from '../features/auth/useIdentity';
 import { WorkspaceShell } from '../features/workspace/WorkspaceShell';
+import type { WorkspaceRoute } from '../features/workspace/location';
+import { ProfilePanel } from '../features/profile/ProfilePanel';
+import type { Profile } from '@full-saas/contracts';
 import { PreferenceControls } from '../features/preferences/PreferenceControls';
 import { messages,type Messages } from '../features/preferences/messages';
 import { usePreferences } from '../features/preferences/usePreferences';
@@ -19,8 +23,12 @@ function PublicHome({copy,authCopy,notice}:{copy:Messages;authCopy:AuthMessages;
     {brand.showCredit&&<p className="mt-8 text-sm text-subtle">{copy.publicHint}</p>}
   </section>;
 }
-function ProtectedWorkspace({state,copy,authCopy,refresh}:{state:IdentityState;copy:Messages;authCopy:AuthMessages;refresh:()=>void}){
-  if(state.kind==='verified'&&state.health)return <WorkspaceShell copy={copy} health={state.health} onRefresh={refresh}/>;
+function ProtectedWorkspace({state,copy,authCopy,refresh,route,preferences,onSaved}:{state:IdentityState;copy:Messages;authCopy:AuthMessages;refresh:()=>void;route:WorkspaceRoute;preferences:Preferences;onSaved:(profile:Profile)=>void}){
+  if(state.kind==='verified'&&state.health){
+    const content=route==='dashboard'?undefined:route==='notFound'?<Card><h1>{copy.notFound}</h1></Card>:
+      <ProfilePanel mode={route} copy={copy} authCopy={authCopy} preferences={preferences} onSaved={onSaved} onDenied={refresh}/>;
+    return <WorkspaceShell copy={copy} health={state.health} onRefresh={refresh} route={route} content={content}/>;
+  }
   if(state.kind==='loading')return <p role="status" className="text-subtle">{copy.checking}</p>;
   if(state.kind==='anonymous')return <Card className="mx-auto max-w-md">
     <h1 className="text-2xl font-semibold">{copy.signInRequired}</h1><p className="mt-3 text-subtle">{copy.privateDescription}</p>
@@ -30,14 +38,17 @@ function ProtectedWorkspace({state,copy,authCopy,refresh}:{state:IdentityState;c
     <Button variant="secondary" className="mt-4" onClick={refresh}>{copy.refresh}</Button></Card>;
 }
 
-export function App({initialPreferences,authLocation,workspace}:{initialPreferences:Preferences;authLocation:InitialAuthLocation;workspace:boolean}){
-  const {preferences,setLocale,setTheme}=usePreferences(initialPreferences);
+export function App({initialPreferences,authLocation,workspace}:{initialPreferences:Preferences;authLocation:InitialAuthLocation;workspace:WorkspaceRoute|null}){
+  const {preferences,setLocale,setTheme,adoptPreferences}=usePreferences(initialPreferences);
   const copy=messages[preferences.locale],authCopy=authMessages[preferences.locale];
-  const {state,refresh,logout}=useIdentity(workspace);
-  function onRefresh(){void refresh()}
+  const {state,refresh,logout,applyProfile}=useIdentity(workspace!==null);
+  const saved=state.kind==='verified'?state.preferences:null;
+  useEffect(()=>{if(saved)adoptPreferences(saved)},[saved,adoptPreferences]);
+  const onRefresh=useCallback(()=>{void refresh()},[refresh]);
+  function onSaved(profile:Profile){applyProfile(profile);if(profile.preferences)adoptPreferences(profile.preferences)}
   function onLogout(){void logout()}
   let content;
-  if(workspace)content=<ProtectedWorkspace state={state} copy={copy} authCopy={authCopy} refresh={onRefresh}/>;
+  if(workspace)content=<ProtectedWorkspace state={state} copy={copy} authCopy={authCopy} refresh={onRefresh} route={workspace} preferences={preferences} onSaved={onSaved}/>;
   else if(authLocation.mode)content=<AuthPanel mode={authLocation.mode} copy={authCopy} initialToken={authLocation.resetToken}/>;
   else content=<PublicHome copy={copy} authCopy={authCopy} notice={authLocation.notice}/>;
   return <>

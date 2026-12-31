@@ -1,14 +1,15 @@
 import { authIdentityResponseSchema,authSignupResponseSchema,authLogoutResponseSchema,recoveryCompletedSchema,
-  credentialSchema,signupSchema,recoveryRequestSchema,recoveryCompletionSchema,workspaceSummarySchema } from '@full-saas/contracts';
+  credentialSchema,signupSchema,recoveryRequestSchema,recoveryCompletionSchema,workspaceSummarySchema,profileSchema,profileUpdateSchema,type ProfileUpdate } from '@full-saas/contracts';
 import type { z } from 'zod';
 import type { AuthMode } from './location';
 
-type Failure='invalid'|'credentials'|'rate'|'unavailable';
+export type Failure='invalid'|'credentials'|'rate'|'unavailable'|'conflict';
 export type AuthResult<T>={ok:true;data:T}|{ok:false;reason:Failure};
 function failure(status:number):Failure{
   if(status===400||status===413)return 'invalid';
   if(status===401||status===403)return 'credentials';
   if(status===429)return 'rate';
+  if(status===409)return 'conflict';
   return 'unavailable';
 }
 async function request<T>(route:string,schema:z.ZodType<T>,body?:unknown):Promise<AuthResult<T>>{
@@ -22,6 +23,8 @@ async function request<T>(route:string,schema:z.ZodType<T>,body?:unknown):Promis
 }
 export const readIdentity=()=>request('/api/auth/session',authIdentityResponseSchema);
 export const readWorkspace=()=>request('/api/app/summary',workspaceSummarySchema);
+export const readProfile=()=>request('/api/app/profile',profileSchema);
+export const saveProfile=(input:ProfileUpdate)=>request('/api/app/profile',profileSchema,profileUpdateSchema.parse(input));
 export const signOut=()=>request('/api/auth/sign-out',authLogoutResponseSchema,{});
 const invalid={ok:false,reason:'invalid'} as const;
 

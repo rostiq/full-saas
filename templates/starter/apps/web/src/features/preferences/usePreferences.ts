@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState,useCallback } from 'react';
 import { applyPreferences, persistPreferences, type Locale, type Preferences, type Theme } from './preferences';
 
 export function usePreferences(initial: Preferences) {
@@ -15,5 +15,6 @@ export function usePreferences(initial: Preferences) {
 
   function setLocale(locale: Locale) { setPreferences(current => ({ ...current, locale })); }
   function setTheme(theme: Theme) { setPreferences(current => ({ ...current, theme })); }
-  return { preferences, setLocale, setTheme };
+  const adoptPreferences=useCallback((value:Preferences)=>setPreferences(current=>current.locale===value.locale&&current.theme===value.theme?current:value),[]);
+  return { preferences, setLocale, setTheme,adoptPreferences };
 }

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { authIdentitySchema } from './auth';
+import { userPreferencesSchema } from './profile';
 
 export const healthSchema = z.object({
   status: z.enum(['ready', 'degraded']),
@@ -8,8 +9,11 @@ export const healthSchema = z.object({
 });
 export const errorSchema = z.object({ error: z.object({ code: z.string(), message: z.string() }) });
 export type Health = z.infer<typeof healthSchema>;
-export const workspaceSummarySchema=z.object({user:authIdentitySchema,health:healthSchema}).strict();
+export const workspaceSummarySchema=z.object({user:authIdentitySchema,health:healthSchema,preferences:userPreferencesSchema.nullable()}).strict();
 export type WorkspaceSummary=z.infer<typeof workspaceSummarySchema>;
 
 export { credentialSchema,signupSchema,authIdentitySchema,authIdentityResponseSchema,authSignupResponseSchema,authLogoutResponseSchema,recoveryRequestSchema,recoveryCompletionSchema,recoveryCompletedSchema,authAdminResponseSchema } from './auth';
 export type { Credential,AuthIdentity } from './auth';
+
+export { locales,themes,userPreferencesSchema,profileSchema,profileUpdateSchema } from './profile';
+export type { Locale,Theme,Preferences,Profile,ProfileUpdate } from './profile';

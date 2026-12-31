@@ -3,7 +3,7 @@ import { Miniflare } from 'miniflare';
 import { randomBytes,randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createApp } from '../apps/api/src/app';
-import { authAdminResponseSchema,authIdentityResponseSchema,workspaceSummarySchema } from '@full-saas/contracts';
+import { authAdminResponseSchema,authIdentityResponseSchema,workspaceSummarySchema,profileSchema } from '@full-saas/contracts';
 import { bootstrapQuery } from '../scripts/local-admin-bootstrap-query.mjs';
 
 const origin='http://127.0.0.1:5173',path='/api/auth/';
@@ -26,7 +26,7 @@ beforeAll(async()=>{
     }},env:{DB:{type:'d1',id:randomUUID()}},
   }}]});
   db=await mf.getD1Database('DB','local-auth') as unknown as D1Database;
-  for(const file of ['0001_init.sql','0002_auth.sql','0003_recovery.sql','0004_first_administrator.sql']){
+  for(const file of ['0001_init.sql','0002_auth.sql','0003_recovery.sql','0004_first_administrator.sql','0005_profile_preferences.sql']){
     const source=readFileSync('apps/api/migrations/'+file,'utf8'),separator=source.includes('-- statement-breakpoint')?'-- statement-breakpoint':';';
     for(const stmt of source.split(separator).map(s=>s.trim()).filter(Boolean))await db.prepare(stmt).run();
   }
@@ -81,7 +81,7 @@ describe('guarded local identity API using actual generated D1 migrations',()=>{
     expect(status.status).toBe(200);expect(authIdentityResponseSchema.parse(await status.json()).user.id).toBe(payload.user.id);
     const summary=await app.request(workspace(),{headers:{Cookie:sessionCookie}},env());
     expect(summary.status).toBe(200);expect(summary.headers.get('Cache-Control')).toBe('no-store');
-    expect(workspaceSummarySchema.parse(await summary.json())).toEqual({user:payload.user,health:{status:'ready',api:'up',database:'up'}});
+    expect(workspaceSummarySchema.parse(await summary.json())).toEqual({user:payload.user,health:{status:'ready',api:'up',database:'up'},preferences:null});
     expect((await app.request(workspace(),{headers:{Cookie:sessionCookie,Origin:'https://foreign.invalid'}},env())).status).toBe(403);
     expect((await post('sign-out',{}, {Origin:'https://foreign.invalid',Cookie:sessionCookie})).status).toBe(403);
     const out=await post('sign-out',{}, {Cookie:sessionCookie});
@@ -320,6 +320,40 @@ describe('guarded local identity API using actual generated D1 migrations',()=>{
     await db.prepare('UPDATE session SET expiresAt=? WHERE userId=?').bind(new Date(Date.now()-1000).toISOString(),ids[winner]).run();
     expect((await get('session',{Cookie:cookies[winner]??''})).status).toBe(401);
     expect((await get('admin',{Cookie:cookies[winner]??''})).status).toBe(401);
+  });
+  it('persists only the verified owner profile and account preferences with exact concurrent revision protection',async()=>{
+    await db.prepare('DELETE FROM "rateLimit"').run();
+    const path=origin+'/api/app/profile';
+    const getProfile=(cookie:string)=>app.request(path,{headers:{Cookie:cookie}},env());
+    const save=(cookie:string,body:unknown,headers:Record<string,string>={})=>app.request(path,{method:'POST',headers:{Cookie:cookie,Origin:origin,'Content-Type':'application/json',...headers},body:JSON.stringify(body)},env());
+    async function loginCookie(email:string,password:string){
+      const result=await post('sign-in/email',{email,password});expect(result.status).toBe(200);
+      const cookie=result.headers.getSetCookie().find(value=>value.includes('session_token='))?.split(';')[0];
+      if(!cookie)throw Error('Missing local session cookie');return cookie;
+    }
+    const owner=await loginCookie(user.email,'synthetic-reconciled-password-8');
+    const other=await loginCookie('other-admin@example.invalid',user.password);
+    expect((await getProfile('')).status).toBe(401);
+    const initial=profileSchema.parse(await (await getProfile(owner)).json());
+    expect(initial.preferences).toBeNull();expect(initial.revision).toBe(0);
+    const otherInitial=profileSchema.parse(await (await getProfile(other)).json());
+    const a={name:'Synthetic renamed A',locale:'uk',theme:'dark',expectedRevision:0};
+    const b={...a,name:'Synthetic renamed B',theme:'system'};
+    expect((await save(owner,{...a,userId:otherInitial.user.id})).status).toBe(400);
+    expect((await save(owner,{...a,email:'stolen@example.invalid',role:'administrator'})).status).toBe(400);
+    expect((await save(owner,a,{Origin:'https://foreign.invalid'})).status).toBe(403);
+    const results=await Promise.all([save(owner,a),save(owner,b)]);
+    expect(results.map(result=>result.status).sort()).toEqual([200,409]);
+    const winner=profileSchema.parse(await (results.find(result=>result.ok)?.json()??null));
+    expect(winner.revision).toBe(1);expect(winner.user.email).toBe(user.email);expect(winner.preferences?.locale).toBe('uk');
+    expect(profileSchema.parse(await (await getProfile(other)).json())).toEqual(otherInitial);
+    expect((await save(owner,a)).status).toBe(409);
+    expect((await post('sign-out',{}, {Cookie:owner})).status).toBe(200);
+    expect((await save(owner,{...b,expectedRevision:1})).status).toBe(401);
+    const again=await loginCookie(user.email,'synthetic-reconciled-password-8');
+    expect(profileSchema.parse(await (await getProfile(again)).json())).toEqual(winner);
+    const summary=await app.request(origin+'/api/app/summary',{headers:{Cookie:again}},env());
+    expect(workspaceSummarySchema.parse(await summary.json()).preferences).toEqual(winner.preferences);
   });
   it('throttles repeated sign-in failures in the persistent local D1 rate limiter even with spoofed header',async()=>{
     const statuses:number[]=[];

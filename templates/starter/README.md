@@ -46,6 +46,8 @@ Local identity API and EN/UA forms support registration with verified email, log
 
 Run `npm run test:e2e` with development servers stopped. It starts isolated local services using a separate disposable D1 database and a new test-only secret for each desktop/mobile project, exercises real registration/verification/login/logout/recovery, and removes only its own temporary test state. Each project retains normal provider rate limits; it never reads the developer's ordinary local mailbox or reuses a running server.
 
+The verified local workspace includes `/app/profile`, `/app/settings` and `/app/settings/security`. Change your own display name and explicitly save account language/theme; preferences are stored on your user row, not another user's, and reapplied on subsequent verified workspace loads. The header controls also work for anonymous/browser-local appearance; saved account preferences take priority on a new verified load. Your verified email is read-only, the avatar is an initials fallback without external storage, and the security page links to the existing password recovery flow. Stale edits return a conflict rather than overwriting another update. Administrative role/state management is a separate FS-05 slice.
+
 For DB changes, update the Drizzle schema and add a reviewed, backward-compatible SQL migration in apps/api/migrations. Apply it to an isolated local database and verify existing data. Drizzle Kit is not installed by default; adopt it only if its dependency audit is acceptable. Never apply migrations automatically to production.
 
 See docs/release.md for staged delivery, configuration and recovery. Production deployment is not enabled by default.
