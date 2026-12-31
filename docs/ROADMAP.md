@@ -1,0 +1,47 @@
+# FullSaaS roadmap — FS-01–FS-11
+
+## Product direction
+
+FullSaaS evolves from a minimal full-stack starter into an immediately usable, local-first universal SaaS core for developers and AI coding agents. Users implement product-specific business logic rather than rebuilding authentication, layout, settings, user administration and delivery infrastructure.
+
+[Product requirements](PRODUCT_REQUIREMENTS.md) define the target; [Architecture](ARCHITECTURE.md) defines boundaries. Linked GitHub issues are the source of truth for progress and acceptance criteria; update them with verified evidence rather than duplicating status in multiple files.
+
+## Baseline (2026-12-31)
+
+- Main / npm package v0.1.0: CLI, locked npm workspaces, React/Vite/Tailwind, shared Button/Card/StatusBadge, Hono/OpenAPI, Drizzle/D1 readiness, engineering skill, lint/unit/browser tests and CI. The generated app is a readiness dashboard, not a complete user-management SaaS.
+- Authentication/billing commands currently install integration checklists only. No live auth, login, localization, theme switching, protected dashboard or RBAC on main.
+- PR [#5](https://github.com/rostiq/full-saas/pull/5) was merged after its exact head `cb7596a75e7435cdc46cf73d932f601fdaf52ef3` passed CLI, starter and quality-gate in [CI](https://github.com/rostiq/full-saas/actions/runs/52917052489). It adds opt-in Storybook and a scoped patched ws dependency. Merged into main as `732222c58b375463ff5c97d9e6aeb05341f93f46`; not published to npm. Recheck current checks before merge.
+- This roadmap PR is documentation only relative to updated main. Existing code, apps, release workflows and npm version remain unchanged.
+
+## Delivery sequence
+
+| Issue | Milestone | Planning status | Prerequisites |
+| --- | --- | --- | --- |
+| [FS-01](https://github.com/rostiq/full-saas/issues/6) | Foundation and optional Storybook | In progress | — |
+| [FS-02](https://github.com/rostiq/full-saas/issues/7) | Design system, theme and localization | Planned | FS-01 |
+| [FS-03](https://github.com/rostiq/full-saas/issues/8) | Authentication and secure sessions | Planned | FS-02 |
+| [FS-04](https://github.com/rostiq/full-saas/issues/9) | Application shell and dashboard | Planned | FS-02, FS-03 |
+| [FS-05](https://github.com/rostiq/full-saas/issues/10) | User profile, settings and administration | Planned | FS-03, FS-04 |
+| [FS-06](https://github.com/rostiq/full-saas/issues/11) | Universal UI and data workflows | Planned | FS-02, FS-04, FS-05 |
+| [FS-07](https://github.com/rostiq/full-saas/issues/12) | Security, reliability and delivery gates | Planned | FS-03, FS-05, FS-06 |
+| [FS-08](https://github.com/rostiq/full-saas/issues/13) | Modular CLI and agent-friendly configuration | Planned | FS-01, FS-06, FS-07 |
+| [FS-09](https://github.com/rostiq/full-saas/issues/14) | Optional integrations | Planned | FS-08 |
+| [FS-10](https://github.com/rostiq/full-saas/issues/15) | Minimal public page, docs and demo | Planned | FS-04, FS-08 |
+| [FS-11](https://github.com/rostiq/full-saas/issues/16) | FullSaaS 1.0 release readiness | Planned | FS-01–FS-10 |
+
+Security, accessibility, performance, privacy and test coverage are cross-cutting gates from FS-01, not work postponed until FS-07. Implement vertical slices in small PRs; dependencies are ordering guides, not permission to weaken earlier gates. FS-09 is an integration epic: validate and ship each supported module separately. If a 1.0 scope adjustment is needed, record the proposed deferral and obtain owner approval; never advertise unimplemented flags.
+
+## Release checkpoints
+
+1. **Foundation** — PR #5 merged; complete docs review and issue backlog.
+2. **Usable local core** — FS-02–FS-06 with real authentication, preferences, protected workspace, admin operations and reusable UI.
+3. **Reliable modular starter** — FS-07–FS-08 with security and repeatable module composition verified.
+4. **Integrations and 1.0** — FS-09–FS-11, fully documented, tested release candidate.
+
+## Operating procedure
+
+- Take the next unblocked issue; read requirements, architecture, AGENTS.md and relevant skill references. Record small acceptance criteria and an ADR when a substantial design decision is needed.
+- Use short-lived branches, a focused PR with issue reference, review, tests and stable quality-gate. Do not merge without current checks and authorization.
+- Run `npm run verify` and `npm run test:starter` on the packed CLI; for generated apps run `npm run verify` and `npm run test:e2e`. Test default and affected module combinations.
+- No automatic creation of paid services, cloud resources, external credentials or public deployments. Staging is opt-in and isolated. npm publication or production release requires separate explicit owner authorization.
+- Completion requires observable behavior, test evidence and updated docs. A checklist, placeholder, build-only test, or unmerged PR is not a completed feature.
