@@ -17,8 +17,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with: {node-version: '24', cache: npm}
+      - run: node templates/starter/scripts/check-format.mjs .
+      - run: bash templates/starter/scripts/security-gate.sh .
       - run: npm ci
       - name: Validate version
         env:
