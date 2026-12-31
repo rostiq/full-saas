@@ -43,6 +43,23 @@ React, strict TypeScript, Vite, Tailwind, Lucide, reusable UI primitives, Hono/C
 | `full-saas add auth\|billing` | Add provider integration checklist (not executable auth/payment code) |
 | `full-saas export codex\|cursor\|claude` | Install rule files without overriding existing agent instructions |
 
+### Source CLI: deterministic creation plan and JSON configuration
+
+The following commands are implemented in GitHub source; use the local built CLI until a separate npm release is approved. Existing published version/features are not changed by source merges.
+
+```sh
+node dist/cli.js create my-app --modules storybook --no-install --yes
+node dist/cli.js create --config app.json --dry-run --json
+```
+
+Example `app.json`:
+
+```json
+{"schemaVersion":1,"name":"my-app","modules":["storybook"],"install":false}
+```
+
+Core is mandatory; the only additional selectable generation module currently is Storybook, which depends on core. The module resolver rejects unknown/duplicate selections and incompatible module declarations. `--storybook` remains equivalent to `--modules storybook`; do not combine the two flags. Config accepts only the declared fields and version; CLI and config may be combined only when explicit overlapping choices agree. No credentials or arbitrary template paths are accepted. The default is non-interactive; `--yes` explicitly selects that behavior. `--no-install` generates offline with the bundled lockfile. `--dry-run` never writes files or installs anything; add `--json` for a deterministic file list with SHA-256 digests and intended installation command. File bytes are rendered by the same planner as actual creation. Existing destinations are refused. Generated `.full-saas/project.json` records the actual modules, separate from the managed standards manifest.
+
 Run commands from the target project's root except creation. `update` only changes FullSaaS-managed standards with unchanged content hashes. Application code is never auto-migrated.
 
 ## Governance

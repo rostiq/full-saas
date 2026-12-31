@@ -1,6 +1,7 @@
-import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const base = mkdtempSync(join(tmpdir(), 'full-saas-smoke-'));
@@ -14,6 +15,19 @@ try {
   run(npm, ['pack', '--pack-destination', base], root);
   const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
   const tarball = join(base, 'full-saas-' + version + '.tgz');
+  const config=join(base,'offline-config.json');
+  writeFileSync(config,JSON.stringify({schemaVersion:1,name:'offline-app',modules:['storybook'],install:false}));
+  const offlineArgs=['exec','--offline','--yes','--package',tarball,'--','full-saas','create','--config',config,'--yes'];
+  const plan=spawnSync(npm,[...offlineArgs,'--dry-run','--json'],{cwd:base,encoding:'utf8',shell:process.platform==='win32'});
+  if(plan.error||plan.status!==0)throw Error('Packed offline dry-run failed.');
+  const expected=JSON.parse(plan.stdout);
+  const offline=join(base,'offline-app');
+  if(existsSync(offline)||expected.install!==null)throw Error('Dry-run wrote files or planned an installation.');
+  run(npm,offlineArgs,base);
+  if(existsSync(join(offline,'node_modules')))throw Error('Offline generation installed dependencies.');
+  for(const file of expected.files){
+    if(createHash('sha256').update(readFileSync(join(offline,file.path))).digest('hex')!==file.sha256)throw Error('Packed offline output differs from plan.');
+  }
   run(npm, ['exec', '--yes', '--package', tarball, '--', 'full-saas', 'sample-app'], base);
   const app = join(base,'sample-app');
   run(npm, ['run','verify'],app);
