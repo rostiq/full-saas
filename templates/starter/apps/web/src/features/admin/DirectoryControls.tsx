@@ -24,8 +24,8 @@ export function DirectoryFilters({copy,onApply}:{copy:Messages;onApply:(filters:
   const states=accountStates.map(item=><option key={item} value={item}>{copy[item]}</option>);
   return <form onSubmit={submit} className="grid gap-3 min-w-0 sm:grid-cols-2">
     <div className="sm:col-span-2"><TextField id="directory-search" label={copy.searchUsers} type="search" value={draft.search} onChange={search} maxLength={80}/></div>
-    <label className="min-w-0 text-sm">{copy.accountRole}<Select className="w-full mt-1" value={draft.role??''} onChange={role}><option value="">{copy.allRoles}</option>{roles}</Select></label>
-    <label className="min-w-0 text-sm">{copy.accountState}<Select className="w-full mt-1" value={draft.state??''} onChange={state}><option value="">{copy.allStates}</option>{states}</Select></label>
+    <div className="min-w-0"><label htmlFor="directory-role" className="block text-sm font-semibold">{copy.accountRole}</label><Select id="directory-role" className="w-full mt-1" value={draft.role??''} onChange={role}><option value="">{copy.allRoles}</option>{roles}</Select></div>
+    <div className="min-w-0"><label htmlFor="directory-state" className="block text-sm font-semibold">{copy.accountState}</label><Select id="directory-state" className="w-full mt-1" value={draft.state??''} onChange={state}><option value="">{copy.allStates}</option>{states}</Select></div>
     <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit">{copy.applyFilters}</Button><Button variant="secondary" onClick={reset}>{copy.clearFilters}</Button></div>
   </form>;
 }
