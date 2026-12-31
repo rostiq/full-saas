@@ -19,7 +19,7 @@
     "lint": "eslint apps packages tests scripts --max-warnings=0",
     "typecheck": "tsc -p apps/web/tsconfig.json && tsc -p apps/api/tsconfig.json",
     "test": "vitest run",
-    "test:e2e": "playwright test",
+    "test:e2e": "node scripts/run-e2e.mjs",
     "verify": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:worker-auth",
     "db:migrate:local": "npm run migrate:local -w @full-saas/api",
     "auth:mailbox": "node scripts/local-auth-mailbox.mjs",
