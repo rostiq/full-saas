@@ -15,3 +15,21 @@
   --radius-control: 0.5rem;
   --radius-panel: 0.875rem;
 }
+
+:root { color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #101827;
+  --color-surface: #182235;
+  --color-ink: #f1f5f9;
+  --color-subtle: #b4c0d3;
+  --color-line: #43536c;
+  --color-muted: #253349;
+  --color-action: #9ab8ff;
+  --color-action-hover: #b8ceff;
+  --color-action-foreground: #10254d;
+  --color-positive: #9cebc7;
+  --color-positive-soft: #163b30;
+  --color-negative: #ffc2cd;
+  --color-negative-soft: #52263b;
+}

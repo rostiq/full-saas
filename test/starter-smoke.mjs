@@ -28,7 +28,7 @@ try {
   run(npm, ['audit', '--audit-level=high'], catalog);
   if (!existsSync(join(catalog, 'apps/web/storybook-static/index.html'))) throw new Error('Missing static Storybook build');
   const index = JSON.parse(readFileSync(join(catalog, 'apps/web/storybook-static/index.json'), 'utf8'));
-  for (const id of ['ui-button--primary', 'ui-card--default', 'ui-statusbadge--operational']) {
+  for (const id of ['ui-button--primary', 'ui-card--default', 'ui-statusbadge--operational', 'ui-select--language']) {
     if (!index.entries[id]) throw new Error('Missing Storybook story: ' + id);
   }
 } finally { rmSync(base,{recursive:true,force:true}); }
