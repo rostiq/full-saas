@@ -3,6 +3,7 @@ import { credentialSchema,signupSchema,authIdentitySchema,recoveryRequestSchema,
 import { localAuthConfig,localAuthOrigin,type AuthBindings } from './config';
 import { createLocalAuthProvider,type LocalAuthProvider } from './provider';
 import { claimRecovery,completedRecovery } from './recovery';
+import { verifiedSession,verifiedSessionPredicate } from './authorization';
 import { authFailure,authReply,providerRequest,readAuthJson,trustedMutation } from './http';
 
 
@@ -36,10 +37,8 @@ async function login(auth:LocalAuthProvider,db:D1Database,request:Request,creden
   return authReply(200,{user:data.data.user},response.headers);
 }
 async function session(auth:LocalAuthProvider,request:Request){
-  const data=await auth.api.getSession({headers:providerRequest(request).headers});
-  if(!data)return authFailure(401);
-  const identity=authIdentitySchema.safeParse(data.user);
-  return identity.success?authReply(200,{user:identity.data}):authFailure(401);
+  const identity=await verifiedSession(auth,request);
+  return identity?authReply(200,{user:identity.user}):authFailure(401);
 }
 async function signup(auth:LocalAuthProvider,request:Request){
   const data=await readAuthJson(request);
@@ -103,16 +102,14 @@ async function resetPassword(config:NonNullable<ReturnType<typeof localAuthConfi
   }
 }
 async function checkAdmin(auth:LocalAuthProvider,db:D1Database,request:Request){
-  const data=await auth.api.getSession({headers:providerRequest(request).headers});
-  if(!data)return authFailure(401);
-  const identity=authIdentitySchema.safeParse(data.user);
-  if(!identity.success)return authFailure(401);
+  const identity=await verifiedSession(auth,request);
+  if(!identity)return authFailure(401);
   // Recheck the exact verified session and explicit administrator grant together.
   // This read is a proof endpoint, not sufficient authority for future writes.
   const row=await db.prepare(`SELECT 1 AS allowed FROM app_first_administrator g
     JOIN "user" u ON u.id=g.user_id JOIN session s ON s.userId=u.id
-    WHERE g.user_id=? AND s.id=? AND u.emailVerified=1 AND julianday(s.expiresAt)>julianday('now')`)
-    .bind(identity.data.id,data.session.id).first<{allowed:number}>();
+    WHERE ${verifiedSessionPredicate}`)
+    .bind(identity.sessionId,identity.user.id,identity.user.email).first<{allowed:number}>();
   return row?.allowed===1?authReply(200,{authorized:true}):authFailure(403);
 }
 const publicGet=['/api/auth/session','/api/auth/verify-email','/api/auth/admin'];

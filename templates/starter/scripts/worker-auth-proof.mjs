@@ -36,6 +36,10 @@ try{
   const data=await login.json();assert.equal(data.user.email,user.email);assert.equal(Object.hasOwn(data,'token'),false);
   const session=login.headers.get('set-cookie');assert.ok(session?.includes('HttpOnly'),'HttpOnly session cookie');
   const cookie=session.split(';')[0];
+  const workspace=origin+'/api/app/summary';
+  assert.equal((await mf.dispatchFetch(workspace)).status,401);
+  const summary=await mf.dispatchFetch(workspace,{headers:{Cookie:cookie}});
+  assert.equal(summary.status,200);assert.equal((await summary.json()).health.database,'up');
   const status=await mf.dispatchFetch(prefix+'session',{headers:{Cookie:cookie}});assert.equal(status.status,200);
   assert.equal((await status.json()).user.emailVerified,true);
   assert.equal((await mf.dispatchFetch(prefix+'admin',{headers:{Cookie:cookie}})).status,403);
@@ -52,5 +56,7 @@ try{
   const newCookie=newSession.split(';')[0];
   const out=await post('sign-out',{}, {Cookie:newCookie});assert.equal(out.status,200);
   assert.equal((await mf.dispatchFetch(prefix+'session',{headers:{Cookie:cookie}})).status,401);
+  assert.equal((await mf.dispatchFetch(workspace,{headers:{Cookie:cookie}})).status,401);
+  assert.equal((await mf.dispatchFetch(workspace,{headers:{Cookie:newCookie}})).status,401);
   console.log('Built Worker: local verification, real credential login, password recovery, session and revocation passed.');
 }finally{await mf.dispose()}

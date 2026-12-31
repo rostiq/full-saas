@@ -1,6 +1,6 @@
 # __PROJECT_NAME__
 
-FullSaaS starter: a real local React/Vite frontend and Hono Cloudflare Worker with a Drizzle/D1 health check and OpenAPI contract.
+FullSaaS starter: a minimal public page, real local React/Vite authentication and a protected workspace backed by a Hono Cloudflare Worker with a Drizzle/D1 health check and API contract.
 
 ## Quick start
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5173. Local D1 migrations run before development starts. The local API startup creates a private random auth secret in apps/api/.dev.vars if absent; existing configuration is preserved. No cloud credentials are needed. API: http://127.0.0.1:8787/api/health and /api/openapi.json.
+Open http://127.0.0.1:5173. Sign in to open /app; the server verifies the current local session in the protected readiness query, not just in the browser. No fake activity or business metrics. Local D1 migrations run before development starts. The local API startup creates a private random auth secret in apps/api/.dev.vars if absent; existing configuration is preserved. No cloud credentials are needed. API: http://127.0.0.1:8787/api/health and /api/openapi.json.
 
 ## Appearance and language
 
