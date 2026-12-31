@@ -1,0 +1,17 @@
+{
+  "name": "full-saas-auth-probe",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "better-auth": "1.7.32",
+    "miniflare": "5.20261217.1"
+  },
+  "overrides": {
+    "miniflare": {
+      "ws": "8.23.4"
+    }
+  },
+  "scripts": {
+    "test": "node --test provider.test.mjs"
+  }
+}
