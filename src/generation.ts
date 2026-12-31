@@ -14,6 +14,7 @@ import { webhooksManifest } from './webhooks.js';
 import { googleManifest } from './google.js';
 import { multiTenantManifest } from './multi-tenant.js';
 import { teamsManifest } from './teams.js';
+import { approvalManifest } from './approval.js';
 
 export function renderProject(packageRoot:string,options:CreateOptions):Map<string,Buffer>{
   const core=join(packageRoot,'templates','starter');
@@ -50,7 +51,8 @@ export function renderProject(packageRoot:string,options:CreateOptions):Map<stri
     const webhooks=options.modules.includes('webhooks')?webhooksManifest(file,analytics):analytics;
     const google=options.modules.includes('google')?googleManifest(file,webhooks):webhooks;
     const tenant=options.modules.includes('multi-tenant')?multiTenantManifest(file,google):google;
-    add(file,Buffer.from(options.modules.includes('teams')?teamsManifest(file,tenant):tenant));
+    const teams=options.modules.includes('teams')?teamsManifest(file,tenant):tenant;
+    add(file,Buffer.from(options.modules.includes('approval')?approvalManifest(file,teams):teams));
   }
   for(const [file,data] of freshStandards(join(packageRoot,'standards')))add(file,data);
   add('.full-saas/project.json',Buffer.from(JSON.stringify({schemaVersion:1,name:options.name,modules:options.modules},null,2)+'\n'));
