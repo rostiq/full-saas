@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5173. Local D1 migrations run before development starts. No credentials are needed. API: http://127.0.0.1:8787/api/health and /api/openapi.json.
+Open http://127.0.0.1:5173. Local D1 migrations run before development starts. The local API startup creates a private random auth secret in apps/api/.dev.vars if absent; existing configuration is preserved. No cloud credentials are needed. API: http://127.0.0.1:8787/api/health and /api/openapi.json.
 
 ## Appearance and language
 
@@ -42,7 +42,7 @@ The custom ESLint rules enforce selected complex JSX patterns and static workspa
 
 Create with `npx full-saas@latest my-app --storybook` to add the shared UI catalog. If selected, run `npm run storybook` and see docs/storybook.md.
 
-No authentication or payments are implemented on purpose. The only sample API exposes non-sensitive read-only readiness and the API contract. Add real server-side authentication/authorization before any private data or mutation route. Add isolated tenant scopes only when the product needs them. Use `full-saas add auth` or `full-saas add billing` after CLI installation to get an integration checklist.
+Local identity API supports registration with verified email, login, cookie-backed identity session and logout. Explicit local mode only: missing configuration or a non-loopback origin fails closed. Run npm run auth:mailbox locally to inspect expiring developer-only verification links; no public mail endpoint or external delivery. Never share or commit links or .dev.vars. Registration does not grant roles or private workspace access. Password recovery, sign-in UI, administrator bootstrap and production email/activation remain separate FS-03 work; payment integration is not implemented. Add isolated tenant scopes only when the product needs them. Use `full-saas add auth` or `full-saas add billing` after CLI installation to get an integration checklist.
 
 For DB changes, update the Drizzle schema and add a reviewed, backward-compatible SQL migration in apps/api/migrations. Apply it to an isolated local database and verify existing data. Drizzle Kit is not installed by default; adopt it only if its dependency audit is acceptable. Never apply migrations automatically to production.
 
