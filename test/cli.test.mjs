@@ -18,7 +18,7 @@ test('scaffolds the complete starter without install', t => {
   const result = run(dir, 'sample-app', '--no-install');
   assert.equal(result.status, 0, result.stderr);
   const root = join(dir, 'sample-app');
-  for (const path of ['package.json','package-lock.json','.gitignore','.github/workflows/ci.yml','.agents/skills/modern-saas-developer/SKILL.md','apps/web/src/app/App.tsx','apps/api/wrangler.jsonc','packages/ui/src/index.ts','scripts/check-format.mjs','scripts/security-gate.sh','AGENTS.md']) assert.ok(existsSync(join(root,path)), path);
+  for (const path of ['package.json','package-lock.json','.gitignore','.github/workflows/ci.yml','.agents/skills/modern-saas-developer/SKILL.md','apps/web/src/app/App.tsx','apps/api/wrangler.jsonc','packages/ui/src/index.ts','scripts/check-format.mjs','scripts/security-gate.sh','scripts/local-restore-proof.mjs','AGENTS.md']) assert.ok(existsSync(join(root,path)), path);
   assert.equal(JSON.parse(readFileSync(join(root,'package.json'),'utf8')).name,'sample-app');
   assert.equal(JSON.parse(readFileSync(join(root,'package-lock.json'),'utf8')).name,'sample-app');
   assert.ok(readFileSync(join(root,'apps/api/wrangler.jsonc'),'utf8').includes('sample-app-staging'));
