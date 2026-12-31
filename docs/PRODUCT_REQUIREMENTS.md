@@ -45,7 +45,7 @@ A module is working only when its actual user-visible workflow and negative case
 
 ## Optional modules
 
-Planned CLI flags, not current package capabilities:
+Supported generation flags in the proposed 1.0 source; the published npm 0.1.0 package may differ. Release acceptance and provider boundaries remain subject to exact CI and owner approval:
 
 | Flag | Purpose |
 | --- | --- |
@@ -70,13 +70,13 @@ Every supported option must have a real implementation, explicit prerequisites, 
 
 ## CLI experience
 
-Keep existing commands backwards-compatible. Planned examples:
+Keep existing commands backwards-compatible. Generation target and separately planned runtime add example:
 ```sh
 npx full-saas@latest my-app --storybook --google --teams --yes
 npx full-saas@latest add storybook
 ```
 
-An optional validated `full-saas.config.json` provides equivalent repeatable configuration for agents. Non-interactive creation, --yes semantics, --no-install offline generation, module discovery, dependency/conflict validation, safe add/dry-run and actionable errors are acceptance criteria. No automatic overwriting, deletion, or migration of an existing app; preserve user-modified files and require explicit migration steps.
+Individual optional flags select the same validated graph as `--modules`. Existing-project `add storybook` remains a proposed runtime upgrade, not a supported capability. Current `add ci` installs only absent gate files and `add auth|billing` writes reviewed implementation checklists; it never silently changes project manifests or enables providers. Any 1.0 deferral of runtime module addition must be explicitly approved by the owner. An optional validated `full-saas.config.json` provides equivalent repeatable configuration for agents. Non-interactive creation, --yes semantics, --no-install offline generation, module discovery, dependency/conflict validation, safe add/dry-run and actionable errors are acceptance criteria. No automatic overwriting, deletion, or migration of an existing app; preserve user-modified files and require explicit migration steps.
 
 ## Public route and application routes
 
@@ -102,4 +102,4 @@ Optional modules add routes only when enabled. The generated public home is dist
 - Agent receives the local skill and instructions; generated docs explain configuration, deployment, migration, test, and reuse workflow.
 - npm release requires explicit owner approval; any deferred roadmap scope must be approved and documented.
 
-This is the target specification. See ROADMAP.md and the linked issues for implementation status. Technical authentication-provider selection is pending FS-03.
+This is the target specification. See ROADMAP.md and the linked issues for implementation status. FS-03 selected guarded Better Auth with local D1 and an isolated mailbox; external providers and hosted identity remain explicitly gated.
