@@ -3,7 +3,7 @@ import { Miniflare } from 'miniflare';
 import { randomBytes,randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createApp } from '../apps/api/src/app';
-import { authAdminResponseSchema,authIdentityResponseSchema,workspaceSummarySchema,profileSchema,adminUserPageSchema,adminUserSchema } from '@full-saas/contracts';
+import { authAdminResponseSchema,authIdentityResponseSchema,workspaceSummarySchema,profileSchema,adminUserPageSchema,adminUserSchema,defaultDirectoryQuery } from '@full-saas/contracts';
 import { bootstrapQuery } from '../scripts/local-admin-bootstrap-query.mjs';
 
 const origin='http://127.0.0.1:5173',path='/api/auth/';
@@ -473,6 +473,56 @@ describe('guarded local identity API using actual generated D1 migrations',()=>{
     expect((await db.prepare('SELECT count(*) AS n FROM session WHERE userId=?').bind(target.id).first())?.n).toBe(0);
     await db.prepare('DELETE FROM "rateLimit"').run();
     expect((await post('sign-in/email',{email:target.email,password:password(target.email)})).status).toBe(200);
+  });
+  it('queries a bounded scoped directory with stable sort ties, literal search and filters',async()=>{
+    await db.prepare('DELETE FROM "rateLimit"').run();
+    const admin=await db.prepare(`SELECT u.id,u.email FROM "user" u JOIN app_account_access a ON a.user_id=u.id
+      WHERE a.role='admin' AND a.state='active'`).first<{id:string;email:string}>();
+    const member=await db.prepare(`SELECT u.id,u.email FROM "user" u JOIN app_account_access a ON a.user_id=u.id
+      WHERE a.role='member' AND a.state='active' AND u.email IN (?,?)`).bind(user.email,'other-admin@example.invalid').first<{id:string;email:string}>();
+    if(!admin||!member)throw Error('Missing local synthetic identities');
+    const login=async(email:string)=>{
+      const password=email===user.email?'synthetic-reconciled-password-8':user.password;
+      const response=await post('sign-in/email',{email,password});expect(response.status).toBe(200);
+      return response.headers.getSetCookie().find(value=>value.includes('session_token='))?.split(';')[0]??'';
+    };
+    const adminCookie=await login(admin.email),memberCookie=await login(member.email);
+    const query=(cookie:string,input:unknown,headers:Record<string,string>={})=>app.request(origin+'/api/app/admin/users/query',{
+      method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Cookie:cookie,...headers},body:JSON.stringify(input)},env());
+    const time=new Date().toISOString();
+    // Deliberately tied sort key, ASCII case variants, literal wildcard and non-ASCII name.
+    for(let index=0;index<30;index++){
+      const id='directory-'+String(index).padStart(2,'0');
+      await db.prepare('INSERT INTO "user"(id,name,email,emailVerified,createdAt,updatedAt) VALUES(?,?,?,?,?,?)')
+        .bind(id,'Directory tie',id+'@example.invalid',1,time,time).run();
+    }
+    await db.prepare('INSERT INTO "user"(id,name,email,emailVerified,createdAt,updatedAt) VALUES(?,?,?,?,?,?)')
+      .bind('directory-literal','Literal %_ Україна','directory-literal@example.invalid',1,time,time).run();
+    const input={...defaultDirectoryQuery,search:'DIRECTORY TIE',sort:'name',role:'member',state:'active'};
+    expect((await query('',input)).status).toBe(401);
+    expect((await query(memberCookie,input)).status).toBe(403);
+    expect((await query(adminCookie,{...input,sort:'u.name DESC; DROP TABLE user'})).status).toBe(400);
+    expect((await query(adminCookie,input,{Origin:'https://foreign.invalid'})).status).toBe(403);
+    const first=adminUserPageSchema.parse(await (await query(adminCookie,input)).json());
+    expect(first.users).toHaveLength(25);expect(first.nextCursor).toBe('directory-24');
+    expect(first.users[0]?.id).toBe('directory-00');
+    const second=adminUserPageSchema.parse(await (await query(adminCookie,{...input,cursor:first.nextCursor})).json());
+    expect(second.users.map(entry=>entry.id)).toEqual(['directory-25','directory-26','directory-27','directory-28','directory-29']);
+    expect(second.nextCursor).toBeNull();
+    const reverse=adminUserPageSchema.parse(await (await query(adminCookie,{...input,direction:'desc'})).json());
+    expect(reverse.users[0]?.id).toBe('directory-29');
+    expect(reverse.nextCursor).toBe('directory-05');
+    const emailOrder=adminUserPageSchema.parse(await (await query(adminCookie,{...input,sort:'email'})).json());
+    expect(emailOrder.users[0]?.id).toBe('directory-00');
+    const literal=adminUserPageSchema.parse(await (await query(adminCookie,{...defaultDirectoryQuery,search:'%_ Україна'})).json());
+    expect(literal.users.map(entry=>entry.id)).toEqual(['directory-literal']);
+    const filtered=adminUserPageSchema.parse(await (await query(adminCookie,{...input,role:'admin'})).json());
+    expect(filtered.users).toHaveLength(0);
+    const suspended=adminUserPageSchema.parse(await (await query(adminCookie,{...input,state:'suspended'})).json());
+    expect(suspended.users).toHaveLength(0);
+    expect((await query(adminCookie,{...input,cursor:'unknown-directory-id'})).status).toBe(409);
+    await post('sign-out',{}, {Cookie:adminCookie});
+    expect((await query(adminCookie,input)).status).toBe(401);
   });
   it('throttles repeated sign-in failures in the persistent local D1 rate limiter even with spoofed header',async()=>{
     const statuses:number[]=[];

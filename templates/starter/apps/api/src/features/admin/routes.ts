@@ -1,15 +1,21 @@
-import { adminAccessUpdateSchema } from '@full-saas/contracts';
+import { adminAccessUpdateSchema,adminDirectoryQuerySchema } from '@full-saas/contracts';
 import { localAuthConfig,type AuthBindings } from '../auth/config';
 import { authFailure,readAuthJson,trustedMutation,trustedRead } from '../auth/http';
 import { createLocalAuthProvider } from '../auth/provider';
 import { verifiedSession,type VerifiedSession } from '../auth/authorization';
-import { changeAccess,readUsers } from './store';
+import { changeAccess,readUsers,queryUsers } from './store';
 
 async function update(request:Request,db:D1Database,actor:VerifiedSession){
   const body=await readAuthJson(request);
   if(!body.ok)return authFailure(body.status);
   const parsed=adminAccessUpdateSchema.safeParse(body.body);
   return parsed.success?changeAccess(db,actor,parsed.data):authFailure(400);
+}
+async function directory(request:Request,db:D1Database,actor:VerifiedSession){
+  const body=await readAuthJson(request);
+  if(!body.ok)return authFailure(body.status);
+  const parsed=adminDirectoryQuerySchema.safeParse(body.body);
+  return parsed.success?queryUsers(db,actor,parsed.data):authFailure(400);
 }
 function read(request:Request,db:D1Database,actor:VerifiedSession){
   const params=new URL(request.url).searchParams;
@@ -18,14 +24,16 @@ function read(request:Request,db:D1Database,actor:VerifiedSession){
   return readUsers(db,actor,cursor[0]??'');
 }
 export async function adminRoute(request:Request,env:AuthBindings|undefined){
-  const mutation=new URL(request.url).pathname==='/api/app/admin/access';
-  if(request.method!==(mutation?'POST':'GET'))return authFailure(405);
-  if(mutation?!trustedMutation(request):!trustedRead(request))return authFailure(403);
+  const path=new URL(request.url).pathname;
+  const get=path==='/api/app/admin/users';
+  if(request.method!==(get?'GET':'POST'))return authFailure(405);
+  if(get?!trustedRead(request):!trustedMutation(request))return authFailure(403);
   const config=localAuthConfig(env,request);
   if(!config)return authFailure(503);
   try{
     const actor=await verifiedSession(createLocalAuthProvider(config),request);
     if(!actor)return authFailure(401);
-    return await (mutation?update(request,config.db,actor):read(request,config.db,actor));
+    if(get)return await read(request,config.db,actor);
+    return await (path==='/api/app/admin/access'?update(request,config.db,actor):directory(request,config.db,actor));
   }catch{return authFailure(503)}
 }

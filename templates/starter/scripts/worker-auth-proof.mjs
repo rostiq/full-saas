@@ -56,6 +56,9 @@ try{
   assert.equal((await mf.dispatchFetch(adminUsers)).status,401);
   const directory=await mf.dispatchFetch(adminUsers,{headers:{Cookie:cookie}});assert.equal(directory.status,200);
   const adminPage=await directory.json();assert.equal(adminPage.users.length,1);assert.equal(adminPage.users[0].role,'admin');
+  const filtered=await mf.dispatchFetch(adminUsers+'/query',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Cookie:cookie},
+    body:JSON.stringify({search:'worker',role:'admin',state:'active',sort:'name',direction:'asc',cursor:null})});
+  assert.equal(filtered.status,200);assert.equal((await filtered.json()).users[0].id,data.user.id);
   assert.equal((await mf.dispatchFetch(origin+'/api/app/admin/access',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify({userId:data.user.id,role:'member',state:'active',expectedRevision:adminPage.users[0].revision,operationId:randomUUID()})})).status,403);
   const recovery=await post('request-password-reset',{email:user.email});assert.equal(recovery.status,202);
   const resetMail=await db.prepare("SELECT url FROM auth_local_mail WHERE purpose='reset_password' AND recipient=?").bind(user.email).first();
