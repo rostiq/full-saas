@@ -12,6 +12,7 @@ import { apiKeysManifest } from './api-keys.js';
 import { analyticsManifest } from './analytics.js';
 import { webhooksManifest } from './webhooks.js';
 import { googleManifest } from './google.js';
+import { multiTenantManifest } from './multi-tenant.js';
 
 export function renderProject(packageRoot:string,options:CreateOptions):Map<string,Buffer>{
   const core=join(packageRoot,'templates','starter');
@@ -46,7 +47,8 @@ export function renderProject(packageRoot:string,options:CreateOptions):Map<stri
     const keys=options.modules.includes('api-keys')?apiKeysManifest(file,storage):storage;
     const analytics=options.modules.includes('analytics')?analyticsManifest(file,keys):keys;
     const webhooks=options.modules.includes('webhooks')?webhooksManifest(file,analytics):analytics;
-    add(file,Buffer.from(options.modules.includes('google')?googleManifest(file,webhooks):webhooks));
+    const google=options.modules.includes('google')?googleManifest(file,webhooks):webhooks;
+    add(file,Buffer.from(options.modules.includes('multi-tenant')?multiTenantManifest(file,google):google));
   }
   for(const [file,data] of freshStandards(join(packageRoot,'standards')))add(file,data);
   add('.full-saas/project.json',Buffer.from(JSON.stringify({schemaVersion:1,name:options.name,modules:options.modules},null,2)+'\n'));

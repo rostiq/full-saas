@@ -40,7 +40,7 @@ export function webhooksManifest(file:string,content:string):string{
     }
     case 'apps/web/src/app/App.tsx':{
       const imported=replace(content,"import { AdminPanel } from '../features/admin/AdminPanel';","import { AdminPanel } from '../features/admin/AdminPanel';\nimport { WebhooksPanel } from '../features/webhooks/WebhooksPanel';");
-      return replace(imported,"    case 'notFound':","    case 'webhooks':return state.canAdmin?<WebhooksPanel copy={copy} locale={preferences.locale}/>:<ProblemState code={403} title={copy.accessDenied}/>;\n    case 'notFound':");
+      return replace(imported,"    case 'notFound':","    case 'webhooks':return restrictedAdmin(state.canAdmin,copy,<WebhooksPanel copy={copy} locale={preferences.locale}/>);\n    case 'notFound':");
     }
     case 'apps/web/src/features/preferences/messages.ts':{
       const en="  administration:'Users',",uk="  administration:'Користувачі',";
