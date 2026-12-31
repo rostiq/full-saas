@@ -1,4 +1,4 @@
-import { useCallback,useEffect } from 'react';
+import { useCallback,useEffect,type ReactNode } from 'react';
 import { ArrowUpRight,Layers3 } from 'lucide-react';
 import { brand,Card,Notice,LoadingState,ErrorState,ProblemState } from '@full-saas/ui';
 import { AuthPanel } from '../features/auth/AuthPanel';
@@ -24,11 +24,18 @@ function PublicHome({copy,authCopy,notice}:{copy:Messages;authCopy:AuthMessages;
     {brand.showCredit&&<p className="mt-8 text-sm text-subtle">{copy.publicHint}</p>}
   </section>;
 }
+type WorkspaceContentProps={state:Extract<IdentityState,{kind:'verified'}>;copy:Messages;authCopy:AuthMessages;refresh:()=>void;route:WorkspaceRoute;preferences:Preferences;onSaved:(profile:Profile)=>void};
+function workspaceContent({state,copy,authCopy,refresh,route,preferences,onSaved}:WorkspaceContentProps):ReactNode{
+  switch(route){
+    case 'dashboard':return undefined;
+    case 'notFound':return <ProblemState code={404} title={copy.notFound}/>;
+    case 'admin':return state.canAdmin?<AdminPanel ownId={state.user.id} copy={copy} authCopy={authCopy} onDenied={refresh}/>:<ProblemState code={403} title={copy.accessDenied}/>;
+    default:return <ProfilePanel mode={route} copy={copy} authCopy={authCopy} preferences={preferences} onSaved={onSaved} onDenied={refresh}/>;
+  }
+}
 function ProtectedWorkspace({state,copy,authCopy,refresh,route,preferences,onSaved}:{state:IdentityState;copy:Messages;authCopy:AuthMessages;refresh:()=>void;route:WorkspaceRoute;preferences:Preferences;onSaved:(profile:Profile)=>void}){
   if(state.kind==='verified'&&state.health){
-    const content=route==='dashboard'?undefined:route==='notFound'?<ProblemState code={404} title={copy.notFound}/>:route==='admin'?
-      (state.canAdmin?<AdminPanel ownId={state.user.id} copy={copy} authCopy={authCopy} onDenied={refresh}/>:<ProblemState code={403} title={copy.accessDenied}/>):
-      <ProfilePanel mode={route} copy={copy} authCopy={authCopy} preferences={preferences} onSaved={onSaved} onDenied={refresh}/>;
+    const content=workspaceContent({state,copy,authCopy,refresh,route,preferences,onSaved});
     return <WorkspaceShell copy={copy} health={state.health} onRefresh={refresh} route={route} content={content} canAdmin={state.canAdmin}/>;
   }
   if(state.kind==='loading')return <LoadingState label={copy.checking} skeleton/>;

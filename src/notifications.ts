@@ -27,7 +27,7 @@ export function notificationsManifest(file:string,content:string):string{
     }
     case 'apps/web/src/app/App.tsx':{
       const imported=replace(content,"import { AdminPanel } from '../features/admin/AdminPanel';","import { AdminPanel } from '../features/admin/AdminPanel';\nimport { NotificationPanel } from '../features/notifications/NotificationPanel';");
-      return replace(imported,"const content=route==='dashboard'?undefined:route==='notFound'?", "const content=route==='dashboard'?undefined:route==='notifications'?<NotificationPanel copy={copy} locale={preferences.locale} onDenied={refresh}/>:route==='notFound'?");
+      return replace(imported,"    case 'notFound':","    case 'notifications':return <NotificationPanel copy={copy} locale={preferences.locale} onDenied={refresh}/>;\n    case 'notFound':");
     }
     case 'apps/web/src/features/preferences/messages.ts':{
       const en="  administration:'Users',";
