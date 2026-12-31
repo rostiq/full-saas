@@ -1,6 +1,6 @@
 import { useEffect,useRef,useState,type ReactNode } from 'react';
 import { Menu,X } from 'lucide-react';
-import { Button,Card } from '@full-saas/ui';
+import { Button,Card,EmptyState } from '@full-saas/ui';
 import type { Health } from '@full-saas/contracts';
 import type { Messages } from '../preferences/messages';
 import { StatusCard } from '../status/SystemStatus';
@@ -45,7 +45,7 @@ export function WorkspaceShell({copy,health,onRefresh,route,content,canAdmin}:{c
       <p className="mb-5 max-w-2xl text-subtle">{copy.intro}</p>
       <div className="grid gap-5">
         <StatusCard copy={copy} health={health} loading={false} error={false} onRefresh={onRefresh}/>
-        <Card><p className="text-sm text-subtle">{copy.emptyActivity}</p></Card>
+        <EmptyState>{copy.emptyActivity}</EmptyState>
       </div></>}
     </section>
   </div>;

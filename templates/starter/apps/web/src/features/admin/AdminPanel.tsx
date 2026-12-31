@@ -1,5 +1,5 @@
 import { useCallback,useEffect,useRef,useState,type FormEvent,type ChangeEvent } from 'react';
-import { Button,Card } from '@full-saas/ui';
+import { Button,Card,Select,Notice,LoadingState,ErrorState,EmptyState } from '@full-saas/ui';
 import { accountRoles,accountStates,type AdminUser,type AdminUserPage,type AdminAccessUpdate } from '@full-saas/contracts';
 import { readAdminUsers,saveAdminAccess,type Failure } from '../auth/api';
 import type { AuthMessages } from '../auth/messages';
@@ -8,7 +8,6 @@ import type { Messages } from '../preferences/messages';
 type Role=AdminUser['role'];
 type AccountState=AdminUser['state'];
 type DirectoryState={kind:'loading'}|{kind:'error';reason:Failure}|{kind:'ready';page:AdminUserPage};
-const selectClass='mt-1 w-full rounded-control border border-line bg-canvas px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action';
 type UserProps={user:AdminUser;ownId:string;copy:Messages;authCopy:AuthMessages;onUpdated:(user:AdminUser)=>void;onFailure:(reason:Failure)=>void};
 function AccountEditor({user,ownId,copy,authCopy,onUpdated,onFailure}:UserProps){
   const [role,setRole]=useState<Role>(user.role),[state,setState]=useState<AccountState>(user.state);
@@ -52,10 +51,10 @@ function AccountEditor({user,ownId,copy,authCopy,onUpdated,onFailure}:UserProps)
     <p className="mt-2 text-sm text-subtle">{name}</p>
     {!user.emailVerified&&<p className="text-sm text-subtle">{copy.unverified}</p>}
     {!own&&<form aria-labelledby={label} onSubmit={handleSubmit} className="mt-3 grid gap-3 sm:grid-cols-2">
-      <label className="min-w-0 text-sm">{copy.accountRole}<select aria-label={roleLabel} className={selectClass} value={role} onChange={changeRole} disabled={busy}>{roleOptions}</select></label>
-      <label className="min-w-0 text-sm">{copy.accountState}<select aria-label={stateLabel} className={selectClass} value={state} onChange={changeState} disabled={busy}>{stateOptions}</select></label>
+      <label className="min-w-0 text-sm">{copy.accountRole}<Select aria-label={roleLabel} className="w-full mt-1" value={role} onChange={changeRole} disabled={busy}>{roleOptions}</Select></label>
+      <label className="min-w-0 text-sm">{copy.accountState}<Select aria-label={stateLabel} className="w-full mt-1" value={state} onChange={changeState} disabled={busy}>{stateOptions}</Select></label>
       <Button type="submit" disabled={disabled}>{busy?authCopy.busy:copy.save}</Button>
-      {saved&&<p role="status" className="self-center text-sm text-positive">{copy.saved}</p>}
+      {saved&&<Notice tone="positive" className="self-center text-sm">{copy.saved}</Notice>}
     </form>}
   </Card>;
 }
@@ -83,10 +82,10 @@ export function AdminPanel({ownId,copy,authCopy,onDenied}:Props){
   function next(){if(state.kind==='ready')setCursor(state.page.nextCursor)}
   return <section className="grid gap-4 min-w-0" aria-labelledby="admin-heading">
     <h1 id="admin-heading" className="text-2xl font-bold">{copy.administrationTitle}</h1>
-    {state.kind==='loading'&&<p role="status">{copy.adminChecking}</p>}
-    {state.kind==='error'&&<Card><p role="alert" className="text-negative">{authCopy[state.reason]}</p><Button className="mt-3" variant="secondary" onClick={refresh}>{copy.refresh}</Button></Card>}
+    {state.kind==='loading'&&<LoadingState label={copy.adminChecking} skeleton/>}
+    {state.kind==='error'&&<ErrorState message={authCopy[state.reason]} retryLabel={copy.refresh} onRetry={refresh}/>}
     {state.kind==='ready'&&<>
-      {state.page.users.length===0&&<p className="text-subtle">{copy.noAccounts}</p>}
+      {state.page.users.length===0&&<EmptyState>{copy.noAccounts}</EmptyState>}
       {state.page.users.map(user=><AccountEditor key={user.id} user={user} ownId={ownId} copy={copy} authCopy={authCopy} onUpdated={updated} onFailure={failure}/>)}
       <div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={cursor===null} onClick={first}>{copy.firstPage}</Button><Button variant="secondary" disabled={!state.page.nextCursor} onClick={next}>{copy.nextPage}</Button></div>
     </>}

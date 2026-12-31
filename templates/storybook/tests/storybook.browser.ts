@@ -22,3 +22,14 @@ for (const theme of ['light', 'dark'] as const) {
     await page.screenshot({ path: test.info().outputPath(`catalog-${theme}.png`) });
   });
 }
+
+test('shared text field associates localized help and errors',async({page})=>{
+  await page.goto('/iframe.html?id=ui-textfield--invalid&viewMode=story&globals=a11y.manual:!true');
+  const field=page.getByRole('textbox',{name:'Назва облікового запису користувача'});
+  await expect(field).toHaveAttribute('aria-invalid','true');
+  await expect(field).toHaveAccessibleDescription('Введіть відображуване ім’я. Перевірте значення.');
+  await field.focus();await expect(field).toBeFocused();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  const result=await new AxeBuilder({page}).include('#storybook-root').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  expect(result.violations).toEqual([]);
+});
