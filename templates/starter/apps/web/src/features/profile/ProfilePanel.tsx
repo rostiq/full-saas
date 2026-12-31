@@ -1,5 +1,5 @@
 import { useCallback,useEffect,useRef,useState,type FormEvent,type ChangeEvent } from 'react';
-import { Card,Button } from '@full-saas/ui';
+import { Card,Button,TextField,Notice,LoadingState,ErrorState } from '@full-saas/ui';
 import { profileUpdateSchema,type Profile,type Preferences,type Locale,type Theme } from '@full-saas/contracts';
 import { readProfile,saveProfile,type Failure } from '../auth/api';
 import type { AuthMessages } from '../auth/messages';
@@ -9,7 +9,6 @@ import { PreferenceControls } from '../preferences/PreferenceControls';
 type Mode='profile'|'settings'|'security';
 interface Props{mode:Mode;copy:Messages;authCopy:AuthMessages;preferences:Preferences;onSaved:(profile:Profile)=>void;onDenied:()=>void}
 type State={kind:'loading'}|{kind:'error';reason:Failure}|{kind:'ready';profile:Profile};
-const inputClass='mt-1 w-full rounded-control border border-line bg-canvas px-3 py-2.5 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action';
 function initials(name:string){
   return name.trim().split(/\s+/u).slice(0,2).map(word=>Array.from(word)[0]??'').join('').toLocaleUpperCase()||'?';
 }
@@ -43,12 +42,11 @@ function ProfileEditor({mode,copy,authCopy,preferences,onSaved,onDenied,profile,
       {mode==='profile'?<>
         <div className="flex items-center gap-3"><span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-action font-semibold text-action-foreground">{avatar}</span>
         <div className="min-w-0"><p className="break-words font-semibold">{name}</p><p className="break-all text-sm text-subtle">{profile.user.email}</p></div></div>
-        <div><label htmlFor="profile-name" className="block text-sm font-semibold">{authCopy.name}</label>
-          <input id="profile-name" className={inputClass} value={name} onChange={changeName} required maxLength={80} autoComplete="name"/></div>
+        <TextField id="profile-name" label={authCopy.name} value={name} onChange={changeName} required maxLength={80} autoComplete="name" error={error==='invalid'?authCopy.invalid:undefined}/>
         <div><p className="font-semibold">{copy.verifiedEmail}</p><p className="break-all text-subtle">{profile.user.email}</p></div>
       </>:<PreferenceControls copy={copy} preferences={draft} onLocale={locale} onTheme={theme}/>}
-      {saved&&<p role="status" className="rounded-control bg-positive-soft p-3 text-positive">{copy.saved}</p>}
-      {error&&<p role="alert" className="rounded-control bg-negative-soft p-3 text-negative">{authCopy[error]}</p>}
+      {saved&&<Notice tone="positive">{copy.saved}</Notice>}
+      {error&&!(mode==='profile'&&error==='invalid')&&<Notice tone="negative">{authCopy[error]}</Notice>}
       {error==='conflict'&&<Button variant="secondary" onClick={reload}>{copy.refresh}</Button>}
       <Button type="submit" disabled={busy}>{busy?authCopy.busy:copy.save}</Button>
     </form>
@@ -73,7 +71,7 @@ export function ProfilePanel(props:Props){
   },[onDenied]);
   useEffect(()=>{const tracker=generation.current;void load();return ()=>{tracker.id++}},[load]);
   function reload(){void load()}
-  if(state.kind==='loading')return <p role="status">{props.copy.checking}</p>;
-  if(state.kind==='error')return <Card><p role="alert" className="text-negative">{props.authCopy[state.reason]}</p><Button className="mt-3" variant="secondary" onClick={reload}>{props.copy.refresh}</Button></Card>;
+  if(state.kind==='loading')return <LoadingState label={props.copy.checking} skeleton/>;
+  if(state.kind==='error')return <ErrorState message={props.authCopy[state.reason]} retryLabel={props.copy.refresh} onRetry={reload}/>;
   return props.mode==='security'?<SecurityPanel profile={state.profile} copy={props.copy} authCopy={props.authCopy}/>:<ProfileEditor {...props} profile={state.profile} reload={reload}/>;
 }

@@ -1,6 +1,6 @@
 import { useCallback,useEffect } from 'react';
 import { ArrowUpRight,Layers3 } from 'lucide-react';
-import { brand,Button,Card } from '@full-saas/ui';
+import { brand,Card,Notice,LoadingState,ErrorState,ProblemState } from '@full-saas/ui';
 import { AuthPanel } from '../features/auth/AuthPanel';
 import { AuthNavigation } from '../features/auth/AuthNavigation';
 import { authMessages,type AuthMessages } from '../features/auth/messages';
@@ -18,7 +18,7 @@ import type { Preferences } from '../features/preferences/preferences';
 
 function PublicHome({copy,authCopy,notice}:{copy:Messages;authCopy:AuthMessages;notice:InitialAuthLocation['notice']}){
   return <section className="mx-auto max-w-lg py-16 text-center sm:py-24">
-    {notice&&<p role="status" className="mb-5 rounded-control bg-surface p-3 text-ink">{authCopy[notice]}</p>}
+    {notice&&<Notice className="mb-5">{authCopy[notice]}</Notice>}
     <h1 className="text-4xl font-bold tracking-tight text-action">{brand.name}</h1>
     <p className="mt-3 text-subtle">{copy.publicIntro}</p>
     {brand.showCredit&&<p className="mt-8 text-sm text-subtle">{copy.publicHint}</p>}
@@ -26,18 +26,17 @@ function PublicHome({copy,authCopy,notice}:{copy:Messages;authCopy:AuthMessages;
 }
 function ProtectedWorkspace({state,copy,authCopy,refresh,route,preferences,onSaved}:{state:IdentityState;copy:Messages;authCopy:AuthMessages;refresh:()=>void;route:WorkspaceRoute;preferences:Preferences;onSaved:(profile:Profile)=>void}){
   if(state.kind==='verified'&&state.health){
-    const content=route==='dashboard'?undefined:route==='notFound'?<Card><h1>{copy.notFound}</h1></Card>:route==='admin'?
-      (state.canAdmin?<AdminPanel ownId={state.user.id} copy={copy} authCopy={authCopy} onDenied={refresh}/>:<Card><h1>{copy.accessDenied}</h1></Card>):
+    const content=route==='dashboard'?undefined:route==='notFound'?<ProblemState title={copy.notFound}/>:route==='admin'?
+      (state.canAdmin?<AdminPanel ownId={state.user.id} copy={copy} authCopy={authCopy} onDenied={refresh}/>:<ProblemState title={copy.accessDenied}/>):
       <ProfilePanel mode={route} copy={copy} authCopy={authCopy} preferences={preferences} onSaved={onSaved} onDenied={refresh}/>;
     return <WorkspaceShell copy={copy} health={state.health} onRefresh={refresh} route={route} content={content} canAdmin={state.canAdmin}/>;
   }
-  if(state.kind==='loading')return <p role="status" className="text-subtle">{copy.checking}</p>;
+  if(state.kind==='loading')return <LoadingState label={copy.checking} skeleton/>;
   if(state.kind==='anonymous')return <Card className="mx-auto max-w-md">
     <h1 className="text-2xl font-semibold">{copy.signInRequired}</h1><p className="mt-3 text-subtle">{copy.privateDescription}</p>
     <a className="mt-4 inline-block font-semibold text-action" href="/login">{authCopy.login}</a>
   </Card>;
-  return <Card className="mx-auto max-w-md"><p role="alert" className="text-negative">{authCopy.unavailable}</p>
-    <Button variant="secondary" className="mt-4" onClick={refresh}>{copy.refresh}</Button></Card>;
+  return <ErrorState message={authCopy.unavailable} retryLabel={copy.refresh} onRetry={refresh}/>;
 }
 
 export function App({initialPreferences,authLocation,workspace}:{initialPreferences:Preferences;authLocation:InitialAuthLocation;workspace:WorkspaceRoute|null}){

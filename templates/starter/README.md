@@ -51,3 +51,5 @@ The verified local workspace includes `/app/profile`, `/app/settings` and `/app/
 For DB changes, update the Drizzle schema and add a reviewed, backward-compatible SQL migration in apps/api/migrations. Apply it to an isolated local database and verify existing data. Drizzle Kit is not installed by default; adopt it only if its dependency audit is acceptable. Never apply migrations automatically to production.
 
 See docs/release.md for staged delivery, configuration and recovery. Production deployment is not enabled by default.
+
+The shared UI package includes native `TextField` with associated help and validation, `Select`, `Notice`, `LoadingState` (optional accessible skeleton), `EmptyState`, `ErrorState` with retry, and `ProblemState` for denied or unknown pages. Auth, profile, workspace and administration reuse these primitives while preserving feature-specific validation and server authorization.

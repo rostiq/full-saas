@@ -75,7 +75,13 @@ test('real local identity, recovery, settings, scoped administration and accessi
   // account preferences on the next verified workspace load.
   await page.goto('/app/profile');
   await expect(page.getByRole('heading',{name:'Your profile'})).toBeVisible();
-  await page.getByLabel('Name',{exact:true}).fill('Synthetic Updated');
+  const profileName=page.getByLabel('Name',{exact:true});
+  await profileName.fill('   ');
+  await page.getByRole('button',{name:'Save changes'}).click();
+  await expect(profileName).toHaveAttribute('aria-invalid','true');
+  await expect(page.getByRole('alert')).toContainText('Check the fields');
+  await expect(profileName).toHaveAccessibleDescription('Check the fields and try again.');
+  await profileName.fill('Synthetic Updated');
   await page.getByRole('button',{name:'Save changes'}).click();
   await expect(page.getByRole('status')).toContainText('Changes saved');
   await expect(page.getByRole('banner').getByText('Synthetic Updated',{exact:true})).toBeVisible();

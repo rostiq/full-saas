@@ -1,0 +1,10 @@
+import type { Meta,StoryObj } from '@storybook/react-vite';
+import { Notice,LoadingState,EmptyState,ErrorState } from '@full-saas/ui';
+const meta={title:'UI/Feedback',component:Notice,args:{children:'Changes saved.',tone:'positive'}} satisfies Meta<typeof Notice>;
+export default meta;
+type Story=StoryObj<typeof meta>;
+export const Success:Story={};
+export const Error:Story={args:{children:'The request could not be completed.',tone:'negative'}};
+export const Loading:Story={render:()=><LoadingState label="Loading records…" skeleton/>};
+export const Empty:Story={render:()=><EmptyState>No records yet.</EmptyState>};
+export const Failure:Story={render:()=><ErrorState message="The request failed."/>};
