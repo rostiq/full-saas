@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultPreferences, parsePreferences } from '../apps/web/src/features/preferences/preferences';
 import { messages } from '../apps/web/src/features/preferences/messages';
+import { renderPublicMetadata } from '../apps/web/public-metadata';
 import { applyBrandColors, brand } from '../packages/ui/src/brand';
 
 describe('preferences', () => {
@@ -20,6 +21,15 @@ describe('preferences', () => {
 });
 
 describe('branding', () => {
+  it('derives escaped static title and description from the configurable brand', () => {
+    const configured={...brand,name:'Example & <name>',showCredit:false,publicDescription:{en:'A "quoted" <description> & text',uk:'Опис'}};
+    const html=renderPublicMetadata('<html><head><title>original</title></head></html>',configured);
+    expect(html).toContain('<title>Example &amp; &lt;name&gt;</title>');
+    expect(html).toContain('name="description" content="A &quot;quoted&quot; &lt;description&gt; &amp; text"');
+    expect(html).toContain('property="og:title" content="Example &amp; &lt;name&gt;"');
+    expect(html).not.toContain('<description>');
+    expect(html).not.toContain('canonical');
+  });
   it('applies the configured light and dark palettes to the shared semantic tokens', () => {
     const colors = new Map<string, string>();
     const config = {

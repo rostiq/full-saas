@@ -3,6 +3,7 @@ type BrandConfig = {
   name: string;
   logo: string | null;
   showCredit: boolean;
+  publicDescription: { en: string; uk: string };
   colors: { light: BrandPalette; dark: BrandPalette };
 };
 
@@ -11,6 +12,7 @@ export const brand: BrandConfig = {
   name: '__PROJECT_NAME__',
   logo: null,
   showCredit: true,
+  publicDescription: { en: 'Your workspace starts here.', uk: 'Ваш робочий простір починається тут.' },
   colors: {
     light: { action: '#2255ca', hover: '#1d45a5', foreground: '#ffffff' },
     dark: { action: '#9ab8ff', hover: '#b8ceff', foreground: '#10254d' },

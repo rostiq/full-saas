@@ -19,7 +19,7 @@ export const workspaceBoundaries = {
       } else if (value.startsWith('@full-saas/')) {
         const [, name, ...deep] = value.split('/');
         const permitted = source === 'apps/web' ? ['ui', 'contracts'] : source === 'apps/api' ? ['contracts'] : [];
-        invalid = !permitted.includes(name) || (deep.length > 0 && !(name === 'ui' && deep.join('/') === 'theme.css'));
+        invalid = !permitted.includes(name) || (deep.length > 0 && !(name === 'ui' && ['theme.css','brand'].includes(deep.join('/'))));
       }
       if (invalid) context.report({ node, messageId: 'boundary' });
     }

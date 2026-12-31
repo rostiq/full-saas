@@ -1,3 +1,4 @@
+import { brand } from '@full-saas/ui';
 import { locales,themes,type Locale,type Theme,type Preferences } from '@full-saas/contracts';
 export { locales,themes };
 export type { Locale,Theme,Preferences };
@@ -29,6 +30,7 @@ export function persistPreferences(value: Preferences): void {
 }
 export function applyPreferences(value: Preferences): void {
   document.documentElement.lang = value.locale;
+  document.querySelector('meta[name="description"]')?.setAttribute('content',brand.publicDescription[value.locale]);
   const dark = value.theme === 'dark' || (value.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 }

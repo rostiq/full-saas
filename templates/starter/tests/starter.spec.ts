@@ -7,6 +7,14 @@ test('public home is minimal, protected shell is absent before sign-in, and both
   await expect(page.getByRole('banner')).toContainText(await page.title());
   await expect(page.getByRole('link', { name: 'FullSaaS' })).toBeVisible();
   await expect(page.getByText('Your workspace starts here.')).toBeVisible();
+  await expect(page.getByRole('link',{name:'Sign in'})).toHaveAttribute('href','/login');
+  await expect(page.getByRole('link',{name:'Create account'})).toHaveAttribute('href','/register');
+  await expect(page.getByRole('link',{name:'API contract'})).toHaveCount(0);
+  await page.getByRole('combobox',{name:'Theme'}).selectOption('light');
+  expect(await page.getByRole('main').evaluate(element=>getComputedStyle(element.parentElement!).backgroundColor)).toBe('rgb(255, 255, 255)');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content','Your workspace starts here.');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()).violations).toEqual([]);
   await expect(page.getByText('Operational', { exact: true })).toHaveCount(0);
   await page.goto('/app');
   await expect(page.getByRole('heading',{name:'Sign in to your workspace'})).toBeVisible();
@@ -27,6 +35,7 @@ test('preferences persist and remain accessible with long Ukrainian labels', asy
   await page.goto('/');
   await page.getByRole('combobox', { name: 'Language' }).selectOption('uk');
   await expect(page.getByText('Ваш робочий простір починається тут.')).toBeVisible();
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content','Ваш робочий простір починається тут.');
   const language = page.getByRole('combobox', { name: 'Мова' });
   await expect(language).toHaveValue('uk');
   expect(await language.evaluate(element => parseFloat(getComputedStyle(element).paddingInlineEnd))).toBeGreaterThanOrEqual(32);

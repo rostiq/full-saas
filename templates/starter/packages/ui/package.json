@@ -1,6 +1,6 @@
 {
   "name": "@full-saas/ui", "version": "0.1.0", "private": true, "type": "module",
-  "exports": {".": "./src/index.ts", "./theme.css": "./src/theme.css"},
+  "exports": {".": "./src/index.ts", "./theme.css": "./src/theme.css", "./brand": "./src/brand.ts"},
   "peerDependencies": {"react": "^19.2.0"},
   "devDependencies": {"@types/react": "^19.2.0"}
 }
