@@ -1,4 +1,4 @@
-export type ModuleId='core'|'storybook'|'pwa'|'feature-flags'|'notifications'|'storage'|'api-keys'|'analytics'|'webhooks'|'google'|'multi-tenant'|'teams'|'approval'|'2fa'|'email';
+export type ModuleId='core'|'storybook'|'pwa'|'feature-flags'|'notifications'|'storage'|'api-keys'|'analytics'|'webhooks'|'google'|'multi-tenant'|'teams'|'approval'|'2fa'|'email'|'billing';
 type ModuleDefinition={requires:readonly ModuleId[];conflicts:readonly ModuleId[];kind:'core'|'overlay';label:string};
 export const moduleManifest:Readonly<Record<ModuleId,ModuleDefinition>>={
   core:{kind:'core',requires:[],conflicts:[],label:'Core'},
@@ -16,6 +16,7 @@ export const moduleManifest:Readonly<Record<ModuleId,ModuleDefinition>>={
   approval:{kind:'overlay',requires:['core'],conflicts:[],label:'Administrator approval'},
   '2fa':{kind:'overlay',requires:['core'],conflicts:[],label:'Two-factor authentication'},
   email:{kind:'overlay',requires:['core'],conflicts:[],label:'Local transactional email delivery'},
+  billing:{kind:'overlay',requires:['core'],conflicts:[],label:'Test-mode Stripe billing'},
 };
 export function resolveModules(requested:readonly unknown[]):ModuleId[]{
   const explicit=new Set<ModuleId>();
