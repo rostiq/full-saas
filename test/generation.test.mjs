@@ -48,6 +48,18 @@ test('dry-run is side-effect-free and agrees with config, explicit flags and all
   assert.deepEqual(snapshot(join(other,config.name)),fromConfig.files);
   assert.equal(existsSync(join(app,'node_modules')),false);
 });
+test('individual optional flags resolve the same real module graph as --modules',t=>{
+  const dir=sandbox(t);
+  const flags=report(dir,'demo','--storybook','--google','--teams','--no-install');
+  const list=report(dir,'demo','--modules','teams,google,storybook','--no-install');
+  assert.deepEqual(flags,list);
+  assert.deepEqual(flags.modules,['core','storybook','google','multi-tenant','teams']);
+  assert.ok(flags.files.some(file=>file.path==='apps/api/migrations/0014_team_invites.sql'));
+  assert.equal(run(dir,'demo','--google','--google','--no-install').status,1);
+  assert.equal(run(dir,'demo','--google','--modules','google','--no-install').status,1);
+  assert.equal(run(dir,'demo','--core','--no-install').status,1);
+  assert.deepEqual(readdirSync(dir),[]);
+});
 test('default plan contains locked core only and never installs during dry-run',t=>{
   const dir=sandbox(t),plan=report(dir,'only-core','--yes');
   assert.deepEqual(plan.modules,['core']);
