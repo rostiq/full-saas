@@ -9,6 +9,7 @@ import { useIdentity,type IdentityState } from '../features/auth/useIdentity';
 import { WorkspaceShell } from '../features/workspace/WorkspaceShell';
 import type { WorkspaceRoute } from '../features/workspace/location';
 import { AdminPanel } from '../features/admin/AdminPanel';
+import { AuditPanel } from '../features/admin/AuditPanel';
 import { ProfilePanel } from '../features/profile/ProfilePanel';
 import type { Profile } from '@full-saas/contracts';
 import { PreferenceControls } from '../features/preferences/PreferenceControls';
@@ -38,7 +39,7 @@ function SiteFooter({locale,copy}:{locale:Locale;copy:Messages}){
     {policies.length>0&&<nav aria-label={copy.policies} className="flex flex-wrap gap-3">{policies.map(kind=><a key={kind} className="font-semibold text-action" href={'/'+kind}>{copy[kind]}</a>)}</nav>}
   </footer>;
 }
-type WorkspaceContentProps={state:Extract<IdentityState,{kind:'verified'}>;copy:Messages;authCopy:AuthMessages;refresh:()=>void;route:WorkspaceRoute;preferences:Preferences;onSaved:(profile:Profile)=>void};
+type WorkspaceContentProps={state:Extract<IdentityState,{kind:'verified'}>;copy:Messages;authCopy:AuthMessages;refresh:()=>void;route:Exclude<WorkspaceRoute,'audit'>;preferences:Preferences;onSaved:(profile:Profile)=>void};
 function restrictedAdmin(canAdmin:boolean,copy:Messages,content:ReactNode):ReactNode{
   return canAdmin?content:<ProblemState code={403} title={copy.accessDenied}/>;
 }
@@ -52,7 +53,7 @@ function workspaceContent({state,copy,authCopy,refresh,route,preferences,onSaved
 }
 function ProtectedWorkspace({state,copy,authCopy,refresh,route,preferences,onSaved}:{state:IdentityState;copy:Messages;authCopy:AuthMessages;refresh:()=>void;route:WorkspaceRoute;preferences:Preferences;onSaved:(profile:Profile)=>void}){
   if(state.kind==='verified'&&state.health){
-    const content=workspaceContent({state,copy,authCopy,refresh,route,preferences,onSaved});
+    const content=route==='audit'?restrictedAdmin(state.canAdmin,copy,<AuditPanel copy={copy} locale={preferences.locale} onDenied={refresh}/>):workspaceContent({state,copy,authCopy,refresh,route,preferences,onSaved});
     return <WorkspaceShell copy={copy} health={state.health} onRefresh={refresh} route={route} content={content} canAdmin={state.canAdmin}/>;
   }
   if(state.kind==='loading')return <LoadingState label={copy.checking} skeleton/>;

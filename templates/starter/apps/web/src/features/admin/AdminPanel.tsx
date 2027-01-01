@@ -127,6 +127,7 @@ export function AdminPanel({ownId,copy,authCopy,onDenied}:Props){
   const editorLabel=selected?copy.manage+' — '+selected.email:undefined;
   return <section className="grid gap-4 min-w-0" aria-labelledby="admin-heading">
     <h1 ref={heading} tabIndex={-1} id="admin-heading" className="text-2xl font-bold">{copy.administrationTitle}</h1>
+    <a className="justify-self-start rounded-control px-2 py-3 font-semibold text-action" href="/app/admin/audit">{copy.audit}</a>
     <Card><DirectoryFilters copy={copy} onApply={apply}/></Card>
     {state.kind==='loading'&&<LoadingState label={copy.adminChecking} skeleton/>}
     {state.kind==='error'&&<ErrorState message={authCopy[state.reason]} retryLabel={copy.refresh} onRetry={refresh}/>}

@@ -1,5 +1,5 @@
 import { authIdentityResponseSchema,authSignupResponseSchema,authLogoutResponseSchema,recoveryCompletedSchema,
-  credentialSchema,signupSchema,recoveryRequestSchema,recoveryCompletionSchema,workspaceSummarySchema,profileSchema,profileUpdateSchema,type ProfileUpdate,adminUserPageSchema,adminUserSchema,adminAccessUpdateSchema,type AdminAccessUpdate,adminDirectoryQuerySchema,type AdminDirectoryQuery } from '@full-saas/contracts';
+  credentialSchema,signupSchema,recoveryRequestSchema,recoveryCompletionSchema,workspaceSummarySchema,profileSchema,profileUpdateSchema,type ProfileUpdate,adminUserPageSchema,adminAuditPageSchema,adminUserSchema,adminAccessUpdateSchema,type AdminAccessUpdate,adminDirectoryQuerySchema,type AdminDirectoryQuery } from '@full-saas/contracts';
 import type { z } from 'zod';
 import type { AuthMode } from './location';
 
@@ -27,6 +27,7 @@ export const readWorkspace=()=>request('/api/app/summary',workspaceSummarySchema
 export const readProfile=()=>request('/api/app/profile',profileSchema);
 export const saveProfile=(input:ProfileUpdate)=>request('/api/app/profile',profileSchema,profileUpdateSchema.parse(input));
 export const queryAdminUsers=(input:AdminDirectoryQuery)=>request('/api/app/admin/users/query',adminUserPageSchema,adminDirectoryQuerySchema.parse(input));
+export const readAdminAudit=(cursor:string|null)=>request('/api/app/admin/audit'+(cursor===null?'':'?'+new URLSearchParams({cursor})),adminAuditPageSchema);
 export const saveAdminAccess=(input:AdminAccessUpdate)=>request('/api/app/admin/access',adminUserSchema,adminAccessUpdateSchema.parse(input));
 export const signOut=()=>request('/api/auth/sign-out',authLogoutResponseSchema,{});
 const invalid={ok:false,reason:'invalid'} as const;
