@@ -6,6 +6,10 @@ on:
         description: Exact package.json version already reviewed on main
         required: true
         type: string
+      source_sha:
+        description: Exact owner-approved main commit SHA
+        required: true
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -15,6 +19,11 @@ jobs:
   verify:
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
+    outputs:
+      tarball_sha256: ${{ steps.artifact.outputs.sha256 }}
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+      RELEASE_SOURCE_SHA: ${{ inputs.source_sha }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -22,23 +31,44 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v6
         with: {node-version: '24', cache: npm}
+      - name: Validate reviewed commit and version
+        run: |
+          test "$RELEASE_SOURCE_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$RELEASE_SOURCE_SHA"
+          node -e 'const v=process.env.RELEASE_VERSION; if(!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(v)||require("./package.json").version!==v)process.exit(1)'
       - run: node templates/starter/scripts/check-format.mjs .
       - run: bash templates/starter/scripts/security-gate.sh .
       - run: npm ci
-      - name: Validate version
-        env:
-          EXPECTED_VERSION: ${{ inputs.version }}
-        run: node -e 'if(require("./package.json").version !== process.env.EXPECTED_VERSION)process.exit(1)'
       - run: npm run verify
       - run: npm audit --audit-level=high
-      - run: npm run test:starter
+      - name: Install isolated auth provider proof
+        run: npm ci --prefix test/auth-proof
+      - name: Verify native D1 credential race proof
+        run: npm --prefix test/auth-proof test
+        env:
+          BETTER_AUTH_TELEMETRY: '0'
+      - run: npm --prefix test/auth-proof audit --audit-level=high
+      - name: Pack candidate once
+        run: |
+          mkdir -p release
+          npm pack --pack-destination release
+          node scripts/release-artifact.mjs describe "release/full-saas-${RELEASE_VERSION}.tgz" > release/manifest.json
+      - name: Verify the exact packed candidate
+        run: npm run test:starter -- --tarball "release/full-saas-${RELEASE_VERSION}.tgz"
         env:
           FULL_SAAS_INSTALL_BROWSER: '1'
-      - run: mkdir -p release && npm pack --pack-destination release
+      - name: Attest tested bytes
+        id: artifact
+        run: |
+          digest="$(node -p 'require("./release/manifest.json").sha256')"
+          RELEASE_TESTED_SHA256="$digest" node scripts/release-artifact.mjs verify "release/full-saas-${RELEASE_VERSION}.tgz" release/manifest.json
+          printf 'sha256=%s\n' "$digest" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v6
         with:
           name: npm-tarball
-          path: release/*.tgz
+          path: |
+            release/*.tgz
+            release/manifest.json
           if-no-files-found: error
   publish:
     needs: verify
@@ -47,10 +77,23 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+      RELEASE_SOURCE_SHA: ${{ inputs.source_sha }}
+      RELEASE_TESTED_SHA256: ${{ needs.verify.outputs.tarball_sha256 }}
     steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with: {node-version: '24', registry-url: 'https://registry.npmjs.org'}
       - uses: actions/download-artifact@v7
-        with: {name: npm-tarball}
+        with: {name: npm-tarball, path: release}
+      - name: Recheck reviewed commit, version and tested artifact
+        run: |
+          test "$RELEASE_SOURCE_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$RELEASE_SOURCE_SHA"
+          node scripts/release-artifact.mjs verify "release/full-saas-${RELEASE_VERSION}.tgz" release/manifest.json
       - name: Publish verified tarball using npm trusted publishing
-        run: npm publish ./*.tgz --access public
+        run: npm publish "release/full-saas-${RELEASE_VERSION}.tgz" --access public
