@@ -26,8 +26,8 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="header wrap">
-  <a class="brand" href="#" aria-label="FullSaaS home"><span class="brand-mark" aria-hidden="true">F<span>/</span></span>FullSaaS<span class="brand-dot">.</span></a>
-  <nav aria-label="Main navigation"><a href="#stack">Stack</a><a href="#why">Why FullSaaS</a><a href="#compare">Compare</a></nav>
+  <a class="brand" href="#"><span class="brand-mark" aria-hidden="true">F<span>/</span></span>FullSaaS<span class="brand-dot">.</span></a>
+  <nav aria-label="Main navigation"><a href="#stack">Stack</a><a href="#why">Why FullSaaS</a><a href="#compare">Compare</a><a href="#source">Source</a></nav>
   <a class="button small ghost" href="https://github.com/rostiq/full-saas">GitHub <span aria-hidden="true">↗</span></a>
 </header>
 <main id="main">
@@ -35,15 +35,15 @@
     <div class="hero-copy">
       <a class="release" href="https://www.npmjs.com/package/full-saas"><span class="status-dot"></span> v0.1.0 is live on npm <span aria-hidden="true">↗</span></a>
       <h1 id="hero-title">From idea to<br><span>production.</span></h1>
-      <p class="lead">Build products, not boilerplate. FullSaaS is an open-source SaaS starter with a working full-stack application, practical engineering standards, and a path to your first release — in one command.</p>
+      <p class="lead">Build products, not boilerplate. FullSaaS is an open-source SaaS starter with a working full-stack application, practical engineering standards, and a path to your first release — in one command. The npm release is v0.1.0; the verified GitHub source has newer local authentication and optional modules.</p>
       <div class="hero-actions"><a class="button primary" href="#start">Get started <span aria-hidden="true">↓</span></a><a class="button ghost" href="https://github.com/rostiq/full-saas">Explore the source <span aria-hidden="true">↗</span></a></div>
       <p class="meta">MIT licensed <span>·</span> Node.js 22.14+ <span>·</span> No cloud account to start</p>
     </div>
     <div class="terminal" aria-label="FullSaaS quick start">
       <div class="terminal-bar"><div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div><span>Terminal</span><span class="mono muted">~ / projects</span></div>
       <div class="terminal-content mono">
-        <div class="command-line"><code id="install-command"><span class="prompt" aria-hidden="true">$ </span>npx full-saas my-project</code><button class="copy" type="button" data-copy="npx full-saas my-project" aria-label="Copy installation command">Copy</button></div>
-        <p class="term-note"># Included layers (illustrative)</p>
+        <div class="command-line"><code id="install-command"><span class="prompt" aria-hidden="true">$ </span>npx full-saas@0.1.0 my-project</code><button class="copy" type="button" data-copy="npx full-saas@0.1.0 my-project" aria-label="Copy installation command">Copy</button></div>
+        <p class="term-note"># Published v0.1.0 layers (illustrative)</p>
         <div class="tree" aria-label="Illustrative project layers"><div><span class="tree-line">├──</span> frontend <span class="tree-desc">React + Vite</span></div><div><span class="tree-line">├──</span> backend <span class="tree-desc">Hono + Workers</span></div><div><span class="tree-line">├──</span> database <span class="tree-desc">D1 + Drizzle</span></div><div><span class="tree-line">├──</span> tests <span class="tree-desc">Vitest + Playwright</span></div><div><span class="tree-line">└──</span> standards <span class="tree-desc">CI + AI rules</span></div></div>
         <div class="term-next"><span class="prompt">$</span> cd my-project<br><span class="prompt">$</span> npm run dev <span class="cursor" aria-hidden="true"></span></div>
       </div>
@@ -68,7 +68,7 @@
       <article><span class="principle-icon" aria-hidden="true">↳</span><div><h3>Reuse before creating.</h3><p>Extend existing components, keep JSX declarative, separate business logic, and enforce clear module boundaries.</p></div></article>
       <article><span class="principle-icon" aria-hidden="true">✓</span><div><h3>Make quality a release habit.</h3><p>Lint, typecheck, tests, builds and browser checks belong in CI. Require the quality gate in your repository before merging.</p></div></article>
       <article><span class="principle-icon" aria-hidden="true">◎</span><div><h3>Your infrastructure, your choices.</h3><p>Local use needs no third-party account. When deployed, cloud resources and credentials belong to you. Free-first, subject to provider limits.</p></div></article>
-      <article><span class="principle-icon" aria-hidden="true">+</span><div><h3>Add complexity only when needed.</h3><p>Start with the core. Auth, billing and multi-tenancy are not prewired in v0.1.0; add integrations when your product calls for them.</p></div></article>
+      <article><span class="principle-icon" aria-hidden="true">+</span><div><h3>Add complexity only when needed.</h3><p>Start with the core. The npm v0.1.0 package has integration checklists; the current source implements local authentication and opt-in integrations.</p></div></article>
     </div>
   </div></section>
   <section class="section wrap" id="compare">
@@ -82,12 +82,21 @@
     <p class="footnote">Comparison describes the tools’ intended starting points, not every optional template or integration. Follow the links for current upstream documentation.</p>
   </section>
   <section class="section start" id="start"><div class="wrap start-inner">
-    <div><p class="eyebrow">Get started</p><h2>Your next product<br>starts here.</h2><p>Install with npm, run locally, and shape the application around your idea. No signup is needed for the CLI.</p></div>
-    <div class="start-code"><p class="mono"><span class="prompt">$</span> npx full-saas my-project<br><span class="prompt">$</span> cd my-project<br><span class="prompt">$</span> npm run dev</p><button class="button primary" type="button" data-copy="npx full-saas my-project&#10;cd my-project&#10;npm run dev">Copy quick start <span aria-hidden="true">↗</span></button><a class="text-link" href="https://github.com/rostiq/full-saas#cli">All CLI commands <span aria-hidden="true">↗</span></a></div>
+    <div><p class="eyebrow">Get started</p><h2>Your next product<br>starts here.</h2><p>Install the published v0.1.0 with npm, run locally, and shape the application around your idea. No signup is needed for the CLI. For newer features, use the source demo below.</p></div>
+    <div class="start-code"><p class="mono"><span class="prompt">$</span> npx full-saas@0.1.0 my-project<br><span class="prompt">$</span> cd my-project<br><span class="prompt">$</span> npm run dev</p><button class="button primary" type="button" data-copy="npx full-saas@0.1.0 my-project&#10;cd my-project&#10;npm run dev">Copy quick start <span aria-hidden="true">↗</span></button><a class="text-link" href="https://github.com/rostiq/full-saas#cli">All CLI commands <span aria-hidden="true">↗</span></a></div>
   </div></section>
+  <section class="section wrap" id="source" aria-labelledby="source-title">
+    <div class="section-heading"><p class="eyebrow">Verified source · not yet on npm</p><h2 id="source-title">Try the current local starter.</h2><p>Build from GitHub to run a real SaaS application with an isolated local D1 database. No cloud credentials, payment or external service is needed for the default core.</p></div>
+    <div class="source-grid">
+      <article class="stack-card"><h3>Working core</h3><p>Registration, local verification and recovery, session authorization, account preferences, an explicit first administrator and a protected workspace. Local test mail stays in the development mailbox.</p><a class="text-link" href="https://github.com/rostiq/full-saas/tree/main/templates/starter#first-local-administrator">Local setup and first admin <span aria-hidden="true">↗</span></a></article>
+      <article class="stack-card"><h3>Opt-in modules</h3><p>Choose the UI catalog, PWA, feature flags, notifications, storage, API keys, analytics, webhooks, Google sign-in, workspaces and teams, approval, 2FA, email, test billing or local AI. Review their individual prerequisites and limits; no external account is created automatically.</p><a class="text-link" href="https://github.com/rostiq/full-saas/blob/main/docs/INTEGRATIONS.md">Integration matrix <span aria-hidden="true">↗</span></a></article>
+      <article class="start-code"><h3>Run the current source</h3><p class="mono source-command">git clone https://github.com/rostiq/full-saas.git<br>cd full-saas<br>npm ci<br>npm run build<br>node dist/cli.js create demo-app --modules storybook --yes<br>cd demo-app<br>npm run dev</p><button type="button" class="button primary" data-copy="git clone https://github.com/rostiq/full-saas.git&#10;cd full-saas&#10;npm ci&#10;npm run build&#10;node dist/cli.js create demo-app --modules storybook --yes&#10;cd demo-app&#10;npm run dev" aria-label="Copy source quick start">Copy source quick start</button><a class="text-link" href="https://github.com/rostiq/full-saas#source-cli-deterministic-creation-plan-and-json-configuration">CLI and configuration <span aria-hidden="true">↗</span></a></article>
+    </div>
+    <p class="footnote">Open http://127.0.0.1:5173 after startup. This is a local demo, not a hosted account or production deployment. Current source is CI-verified using synthetic provider contracts; live credentials and deployment need separate setup and approval. <a class="inline-doc" href="https://github.com/rostiq/full-saas/blob/main/templates/starter/docs/release.md">Deployment and recovery guide</a>.</p>
+  </section>
   <section class="section wrap faq"><div class="section-heading"><h2>Good to know.</h2></div><div class="faq-items">
     <details><summary>Is FullSaaS free?</summary><p>The CLI and starter are MIT licensed. Local development works without a cloud account. Hosted applications are subject to your chosen provider's limits and pricing.</p></details>
-    <details><summary>Does it include login and payments?</summary><p>Not yet. Version 0.1.0 includes integration checklists for auth and billing, rather than a working provider integration.</p></details>
+    <details><summary>Does it include login and payments?</summary><p>Published v0.1.0 has integration checklists. The current GitHub source includes real local registration, email verification, login, recovery, sessions and protected administration. Optional billing is test-mode Stripe only; external providers need explicit configuration and activation. No live payments or production identity provider are included by default.</p></details>
     <details><summary>Does it work with AI coding agents?</summary><p>Yes. Project-local engineering guidance and AGENTS.md travel with the code. Export additional rules using <code>npx full-saas export codex</code>, <code>cursor</code> or <code>claude</code> as the target. Agents still need to follow and review those rules.</p></details>
     <details><summary>Who owns the database and deployment?</summary><p>You do. Local D1 runs on your machine; remote resources use your own Cloudflare account. Creating a project does not provision a cloud database or deploy anything.</p></details>
   </div></section>

@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { verifyProjectLanding } from './landing-browser.mjs';
 const base = mkdtempSync(join(tmpdir(), 'full-saas-smoke-'));
 const root = fileURLToPath(new URL('../', import.meta.url));
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
@@ -56,6 +57,7 @@ try {
   if (process.env.FULL_SAAS_INSTALL_BROWSER === '1') {
     run(npm,['exec','--','playwright','install','--with-deps','chromium'],app);
   }
+  await verifyProjectLanding(root,app);
   run(npm,['run','test:e2e'],app);
   run(npm, ['exec', '--yes', '--package', tarball, '--', 'full-saas', 'catalog-app', '--modules', 'storybook,pwa,feature-flags,notifications,storage,api-keys,analytics,webhooks,google,multi-tenant,teams,approval,2fa,email,billing,ai'], base);
   const catalog = join(base, 'catalog-app');
