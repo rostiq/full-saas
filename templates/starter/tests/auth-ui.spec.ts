@@ -204,6 +204,10 @@ test('real local identity, recovery, settings, scoped administration and accessi
     await page.getByLabel('Role',{exact:true}).selectOption('member');
     await page.getByRole('button',{name:'Apply filters'}).click();
     await expect(directory.getByRole('row')).toHaveCount(2);
+    await member.goto('/app/admin/audit');
+    await expect(member.getByRole('heading',{name:'Administrator access is required.'})).toBeVisible();
+    expect((await member.request.get('/api/app/admin/audit')).status()).toBe(403);
+    await member.goto('/app');
     const manage=page.getByRole('button',{name:'Manage — '+secondEmail});
     await manage.click();
     const editor=page.getByRole('region',{name:'Manage — '+secondEmail});
@@ -243,5 +247,16 @@ test('real local identity, recovery, settings, scoped administration and accessi
     await expect(member.getByRole('heading',{name:'Sign in to your workspace'})).toBeVisible();
     expect((await member.request.get('/api/auth/session')).status()).toBe(401);
     expect((await member.request.get('/api/app/admin/users')).status()).toBe(401);
+    expect((await member.request.get('/api/app/admin/audit')).status()).toBe(401);
+    await page.goto('/app/admin/roles');
+    await expect(page.getByRole('heading',{name:'User administration'})).toBeVisible();
+    await page.getByRole('link',{name:'Access audit'}).click();
+    await expect(page.getByRole('heading',{name:'Access audit'})).toBeVisible();
+    await expect(page.getByText('Administrator → Administrator',{exact:true}).first()).toBeVisible();
+    await expect(page.getByText('Active → Suspended',{exact:true}).first()).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+    expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()).violations).toEqual([]);
+    await page.getByRole('link',{name:'User administration'}).click();
+    await expect(page).toHaveURL(/\/app\/admin\/users$/);
   }finally{await second.close()}
 });

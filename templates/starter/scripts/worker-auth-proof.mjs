@@ -22,7 +22,7 @@ const post=(route,body,headers={})=>mf.dispatchFetch(prefix+route,{
 });
 try{
   const db=await mf.getD1Database('DB','generated-auth-worker-proof');
-  const required=['0001_init.sql','0002_auth.sql','0003_recovery.sql','0004_first_administrator.sql','0005_profile_preferences.sql','0006_account_access.sql'];
+  const required=['0001_init.sql','0002_auth.sql','0003_recovery.sql','0004_first_administrator.sql','0005_profile_preferences.sql','0006_account_access.sql','0020_admin_audit_page.sql'];
   const migrations=readdirSync('apps/api/migrations').filter(name=>/^\d{4}_.+\.sql$/u.test(name)).sort();
   assert.ok(required.every(file=>migrations.includes(file)),'core migrations are present');
   // Exercise the selected generated application schema, including all optional migration guards.
@@ -57,6 +57,13 @@ try{
   assert.equal((await db.prepare(bootstrapQuery(user.email)).all()).results.length,1);
   assert.equal((await mf.dispatchFetch(prefix+'admin',{headers:{Cookie:cookie}})).status,200);
   const adminUsers=origin+'/api/app/admin/users';
+  const audit=origin+'/api/app/admin/audit';
+  assert.equal((await mf.dispatchFetch(audit)).status,401);
+  const history=await mf.dispatchFetch(audit,{headers:{Cookie:cookie}});assert.equal(history.status,200);
+  assert.equal(history.headers.get('cache-control'),'no-store');
+  const auditPage=await history.json();assert.equal(auditPage.items.length,1);
+  assert.equal(auditPage.items[0].actorId,data.user.id);assert.equal(auditPage.items[0].nextRole,'admin');
+  assert.equal(Object.hasOwn(auditPage.items[0],'email'),false);
   assert.equal((await mf.dispatchFetch(adminUsers)).status,401);
   const directory=await mf.dispatchFetch(adminUsers,{headers:{Cookie:cookie}});assert.equal(directory.status,200);
   const adminPage=await directory.json();assert.equal(adminPage.users.length,1);assert.equal(adminPage.users[0].role,'admin');

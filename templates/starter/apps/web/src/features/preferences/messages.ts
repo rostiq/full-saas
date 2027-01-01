@@ -1,5 +1,6 @@
 import type { Locale, Theme } from './preferences';
 const en = {
+  audit:'Access audit',auditEmpty:'No account access changes have been recorded.',auditActor:'Actor ID',auditTarget:'Target account ID',auditRevision:'Revision',auditOperation:'Operation ID',
   privacy:'Privacy policy',terms:'Terms of use',policies:'Site policies',
   builtWith: 'Built with', skip: 'Skip to content', apiContract: 'API contract', language: 'Language', theme: 'Theme',
   light: 'Light', dark: 'Dark', system: 'System',
@@ -16,6 +17,7 @@ const en = {
 };
 export type Messages = typeof en;
 const uk: Messages = {
+  audit:'Журнал доступу',auditEmpty:'Змін доступу ще не зафіксовано.',auditActor:'ID виконавця',auditTarget:'ID цільового акаунта',auditRevision:'Ревізія',auditOperation:'ID операції',
   privacy:'Політика конфіденційності',terms:'Умови користування',policies:'Політики сайту',
   builtWith: 'Створено за допомогою', skip: 'Перейти до вмісту', apiContract: 'Контракт API', language: 'Мова', theme: 'Тема',
   light: 'Світла', dark: 'Темна', system: 'Системна',

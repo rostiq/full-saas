@@ -13,6 +13,16 @@ export const adminAccessUpdateSchema=z.object({userId:accountId,role,state,
 export type AdminUser=z.infer<typeof adminUserSchema>;
 export type AdminUserPage=z.infer<typeof adminUserPageSchema>;
 export type AdminAccessUpdate=z.infer<typeof adminAccessUpdateSchema>;
+export const auditCursorSchema=z.string().min(1).max(160);
+export const auditPageSize=directoryPageSize;
+export const adminAuditEntrySchema=z.object({
+  id:auditCursorSchema,actorId:accountId,targetId:accountId,previousRole:role,nextRole:role,
+  previousState:state,nextState:state,previousRevision:revision,nextRevision:revision,
+  occurredAt:z.number().int().positive().max(8640000000000000),
+}).strict();
+export const adminAuditPageSchema=z.object({items:z.array(adminAuditEntrySchema).max(auditPageSize),nextCursor:auditCursorSchema.nullable()}).strict();
+export type AdminAuditEntry=z.infer<typeof adminAuditEntrySchema>;
+export type AdminAuditPage=z.infer<typeof adminAuditPageSchema>;
 export const directorySorts=['id','name','email'] as const;
 export const sortDirections=['asc','desc'] as const;
 export const adminDirectoryQuerySchema=z.object({
