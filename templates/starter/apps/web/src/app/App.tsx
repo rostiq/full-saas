@@ -15,6 +15,8 @@ import { PreferenceControls } from '../features/preferences/PreferenceControls';
 import { messages,type Messages } from '../features/preferences/messages';
 import { usePreferences } from '../features/preferences/usePreferences';
 import type { Locale,Preferences } from '../features/preferences/preferences';
+import { enabledPolicies,policyText,type PublicRoute } from '../features/public/policies';
+import { PolicyPage } from '../features/public/PolicyPage';
 
 function PublicHome({locale,authCopy,notice}:{locale:Locale;authCopy:AuthMessages;notice:InitialAuthLocation['notice']}){
   return <section className="mx-auto w-full max-w-lg py-16 text-center sm:py-24">
@@ -22,6 +24,19 @@ function PublicHome({locale,authCopy,notice}:{locale:Locale;authCopy:AuthMessage
     <h1 className="break-words text-4xl font-bold tracking-tight text-action sm:text-5xl">{brand.name}</h1>
     <p className="mt-4 text-lg text-subtle">{brand.publicDescription[locale]}</p>
   </section>;
+}
+function publicContent(route:PublicRoute,locale:Locale,copy:Messages,authCopy:AuthMessages,notice:InitialAuthLocation['notice']){
+  if(route==='home')return <PublicHome locale={locale} authCopy={authCopy} notice={notice}/>;
+  if(route==='notFound')return <ProblemState code={404} title={copy.notFound}/>;
+  return <PolicyPage kind={route} content={policyText(route,locale)} copy={copy}/>;
+}
+function SiteFooter({locale,copy}:{locale:Locale;copy:Messages}){
+  const policies=enabledPolicies(locale);
+  if(!brand.showCredit&&policies.length===0)return null;
+  return <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-4 px-5 pb-6 text-sm text-subtle">
+    {brand.showCredit&&<p>{copy.builtWith} <a className="font-semibold text-action" href="https://github.com/rostiq/full-saas#cli">FullSaaS</a></p>}
+    {policies.length>0&&<nav aria-label={copy.policies} className="flex flex-wrap gap-3">{policies.map(kind=><a key={kind} className="font-semibold text-action" href={'/'+kind}>{copy[kind]}</a>)}</nav>}
+  </footer>;
 }
 type WorkspaceContentProps={state:Extract<IdentityState,{kind:'verified'}>;copy:Messages;authCopy:AuthMessages;refresh:()=>void;route:WorkspaceRoute;preferences:Preferences;onSaved:(profile:Profile)=>void};
 function restrictedAdmin(canAdmin:boolean,copy:Messages,content:ReactNode):ReactNode{
@@ -48,7 +63,7 @@ function ProtectedWorkspace({state,copy,authCopy,refresh,route,preferences,onSav
   return <ErrorState message={authCopy.unavailable} retryLabel={copy.refresh} onRetry={refresh}/>;
 }
 
-export function App({initialPreferences,authLocation,workspace}:{initialPreferences:Preferences;authLocation:InitialAuthLocation;workspace:WorkspaceRoute|null}){
+export function App({initialPreferences,authLocation,workspace,publicRoute}:{initialPreferences:Preferences;authLocation:InitialAuthLocation;workspace:WorkspaceRoute|null;publicRoute:PublicRoute}){
   const {preferences,setLocale,setTheme,adoptPreferences}=usePreferences(initialPreferences);
   const copy=messages[preferences.locale],authCopy=authMessages[preferences.locale];
   const {state,refresh,logout,applyProfile}=useIdentity(workspace!==null);
@@ -57,11 +72,11 @@ export function App({initialPreferences,authLocation,workspace}:{initialPreferen
   const onRefresh=useCallback(()=>{void refresh()},[refresh]);
   function onSaved(profile:Profile){applyProfile(profile);if(profile.preferences)adoptPreferences(profile.preferences)}
   function onLogout(){void logout()}
-  const isPublicHome=workspace===null&&!authLocation.mode;
+  const isPublicHome=workspace===null&&!authLocation.mode&&publicRoute==='home';
   let content;
   if(workspace)content=<ProtectedWorkspace state={state} copy={copy} authCopy={authCopy} refresh={onRefresh} route={workspace} preferences={preferences} onSaved={onSaved}/>;
   else if(authLocation.mode)content=<AuthPanel mode={authLocation.mode} copy={authCopy} initialToken={authLocation.resetToken}/>;
-  else content=<PublicHome locale={preferences.locale} authCopy={authCopy} notice={authLocation.notice}/>;
+  else content=publicContent(publicRoute,preferences.locale,copy,authCopy,authLocation.notice);
   return <div className={isPublicHome?"flex min-h-dvh flex-col bg-surface":undefined}>
     <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded-control focus:bg-surface focus:p-3">{copy.skip}</a>
     <header className="border-b border-line bg-surface">
@@ -76,6 +91,6 @@ export function App({initialPreferences,authLocation,workspace}:{initialPreferen
       </div>
     </header>
     <main id="main" className={isPublicHome?"mx-auto grid w-full max-w-6xl flex-1 place-items-center px-5":"mx-auto max-w-6xl px-5 py-10 sm:py-16"}>{content}</main>
-    {brand.showCredit&&<footer className="mx-auto max-w-6xl px-5 pb-6 text-sm text-subtle">{copy.builtWith} <a className="font-semibold text-action" href="https://github.com/rostiq/full-saas#cli">FullSaaS</a></footer>}
+    <SiteFooter locale={preferences.locale} copy={copy}/>
   </div>;
 }
