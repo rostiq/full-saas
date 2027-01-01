@@ -1,5 +1,5 @@
 import { lstatSync,readFileSync } from 'node:fs';
-import { resolveModules,type ModuleId } from './modules.js';
+import { moduleManifest,resolveModules,type ModuleId } from './modules.js';
 
 type CreateConfig={name?:string;modules?:ModuleId[];install?:boolean};
 export type CreateOptions={name:string;modules:ModuleId[];install:boolean;dryRun:boolean;json:boolean};
@@ -39,17 +39,19 @@ function readConfig(path:string):CreateConfig{
 }
 export function parseCreation(args:readonly string[]):CreateInput{
   let name:string|undefined,configPath:string|undefined,requested:string[]|undefined;
-  const seen=new Set<string>();
+  const seen=new Set<string>(),shortcuts:string[]=[];
   for(let index=0;index<args.length;index++){
     const arg=args[index]!;
     if(!arg.startsWith('-')){
       if(name!==undefined)throw Error('Specify exactly one project name.');
       validateName(arg);name=arg;continue;
     }
-    if(!['--config','--modules','--storybook','--yes','--interactive','--no-install','--dry-run','--json'].includes(arg)||seen.has(arg)){
+    const moduleFlag=arg.startsWith('--')&&arg!=='--core'&&Object.hasOwn(moduleManifest,arg.slice(2));
+    if((!moduleFlag&&!['--config','--modules','--yes','--interactive','--no-install','--dry-run','--json'].includes(arg))||seen.has(arg)){
       throw Error('Unknown or duplicate creation flag. See --help.');
     }
     seen.add(arg);
+    if(moduleFlag)shortcuts.push(arg.slice(2));
     if(arg==='--config'||arg==='--modules'){
       const value=args[++index];
       if(!value||value.startsWith('-'))throw Error('Missing creation flag value.');
@@ -57,9 +59,9 @@ export function parseCreation(args:readonly string[]):CreateInput{
       else requested=value.split(',');
     }
   }
-  if(seen.has('--storybook')){
-    if(requested!==undefined)throw Error('Use either --storybook or --modules, not both.');
-    requested=['storybook'];
+  if(shortcuts.length>0){
+    if(requested!==undefined)throw Error('Use either individual module flags or --modules, not both.');
+    requested=shortcuts;
   }
   const config=configPath===undefined?{}:readConfig(configPath);
   if(name!==undefined&&config.name!==undefined&&name!==config.name)throw Error('CLI and configuration project names differ.');

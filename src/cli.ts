@@ -32,7 +32,7 @@ Usage:
   full-saas --version | --help
 
 Creation uses npm workspaces, Node 22.14+, React, Vite, Hono, D1 and a locked dependency tree.
-Pass --storybook for an isolated UI catalog; --modules selects real optional modules including pwa, feature-flags, notifications, storage, api-keys, analytics, webhooks, google, multi-tenant, teams, approval, 2fa, email, billing and ai.
+Pass --storybook for an isolated UI catalog. Individual module flags (e.g. --storybook --google --teams) or --modules select real optional modules including pwa, feature-flags, notifications, storage, api-keys, analytics, webhooks, google, multi-tenant, teams, approval, 2fa, email, billing and ai.
 No cloud resources, account, secrets or payments are created.
 `;
 
