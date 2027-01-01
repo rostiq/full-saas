@@ -1,6 +1,6 @@
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync,readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join,resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { spawnSync } from 'node:child_process';
@@ -21,9 +21,13 @@ function checkPublicBuild(app,name){
   console.log(`Public build ${name}: ${bytes} compressed asset bytes.`);
 }
 try {
-  run(npm, ['pack', '--pack-destination', base], root);
+  const args=process.argv.slice(2);
+  if(args.length!==0&&(args.length!==2||args[0]!=='--tarball'))throw Error('Usage: test:starter [--tarball <packed release file>]');
   const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
-  const tarball = join(base, 'full-saas-' + version + '.tgz');
+  const tarball=args.length===2?resolve(args[1]):join(base,'full-saas-'+version+'.tgz');
+  if(args.length===0)run(npm,['pack','--pack-destination',base],root);
+  if(!existsSync(tarball))throw Error('Packed starter artifact missing.');
+  console.log('Testing exact starter tarball: '+tarball);
   const config=join(base,'offline-config.json');
   writeFileSync(config,JSON.stringify({schemaVersion:1,name:'offline-app',modules:['storybook'],install:false}));
   const offlineArgs=['exec','--offline','--yes','--package',tarball,'--','full-saas','create','--config',config,'--yes'];
