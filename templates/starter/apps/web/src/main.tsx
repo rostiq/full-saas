@@ -4,6 +4,7 @@ import { brand, applyBrandColors, ErrorBoundary, ProblemState, Button } from '@f
 import { App } from './app/App';
 import './index.css';
 import { initialAuthLocation } from './features/auth/location';
+import { publicLocation } from './features/public/policies';
 import { workspaceLocation } from './features/workspace/location';
 import { messages } from './features/preferences/messages';
 import { applyPreferences, readPreferences } from './features/preferences/preferences';
@@ -19,4 +20,4 @@ const copy=messages[preferences.locale];
 const workspace=workspaceLocation(window.location.pathname);
 function reload(){window.location.reload()}
 const fallback=<main className="mx-auto max-w-xl px-5 py-10"><ProblemState code={500} title={copy.serviceError} description={copy.serviceErrorDetail} action={<Button onClick={reload}>{copy.refresh}</Button>}/></main>;
-createRoot(root,{onCaughtError:()=>console.error('Application render failed')}).render(<StrictMode><ErrorBoundary fallback={fallback}><App initialPreferences={preferences} authLocation={authLocation} workspace={workspace}/></ErrorBoundary></StrictMode>);
+createRoot(root,{onCaughtError:()=>console.error('Application render failed')}).render(<StrictMode><ErrorBoundary fallback={fallback}><App initialPreferences={preferences} authLocation={authLocation} workspace={workspace} publicRoute={publicLocation(window.location.pathname)}/></ErrorBoundary></StrictMode>);

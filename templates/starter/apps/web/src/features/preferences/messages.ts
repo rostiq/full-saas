@@ -1,5 +1,6 @@
 import type { Locale, Theme } from './preferences';
 const en = {
+  privacy:'Privacy policy',terms:'Terms of use',policies:'Site policies',
   builtWith: 'Built with', skip: 'Skip to content', apiContract: 'API contract', language: 'Language', theme: 'Theme',
   light: 'Light', dark: 'Dark', system: 'System',
   signInRequired:'Sign in to your workspace', privateDescription:'Verify your identity to continue.', dashboardNav:'Workspace navigation', dashboard:'Dashboard', openMenu:'Open navigation', closeMenu:'Close navigation', emptyActivity:'No activity has been recorded yet.',
@@ -15,6 +16,7 @@ const en = {
 };
 export type Messages = typeof en;
 const uk: Messages = {
+  privacy:'Політика конфіденційності',terms:'Умови користування',policies:'Політики сайту',
   builtWith: 'Створено за допомогою', skip: 'Перейти до вмісту', apiContract: 'Контракт API', language: 'Мова', theme: 'Тема',
   light: 'Світла', dark: 'Темна', system: 'Системна',
   signInRequired:'Увійдіть до робочого простору', privateDescription:'Підтвердьте особу, щоб продовжити.', dashboardNav:'Навігація робочого простору', dashboard:'Огляд', openMenu:'Відкрити навігацію', closeMenu:'Закрити навігацію', emptyActivity:'Поки що немає записів активності.',
