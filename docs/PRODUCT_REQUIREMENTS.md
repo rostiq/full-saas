@@ -70,13 +70,12 @@ Every supported option must have a real implementation, explicit prerequisites, 
 
 ## CLI experience
 
-Keep existing commands backwards-compatible. Generation target and separately planned runtime add example:
+Keep existing commands backwards-compatible. The 1.0 generation target (not yet published):
 ```sh
 npx full-saas@latest my-app --storybook --google --teams --yes
-npx full-saas@latest add storybook
 ```
 
-Individual optional flags select the same validated graph as `--modules`. Existing-project `add storybook` remains a proposed runtime upgrade, not a supported capability. Current `add ci` installs only absent gate files and `add auth|billing` writes reviewed implementation checklists; it never silently changes project manifests or enables providers. Any 1.0 deferral of runtime module addition must be explicitly approved by the owner. An optional validated `full-saas.config.json` provides equivalent repeatable configuration for agents. Non-interactive creation, --yes semantics, --no-install offline generation, module discovery, dependency/conflict validation, safe add/dry-run and actionable errors are acceptance criteria. No automatic overwriting, deletion, or migration of an existing app; preserve user-modified files and require explicit migration steps.
+Individual optional flags select the same validated graph as `--modules`. Existing-project `add storybook` is deferred to 1.1 by the owner on 2027-01-01 ([follow-up #62](https://github.com/rostiq/full-saas/issues/62)); selecting Storybook when generating a new app remains in 1.0. Current `add ci` installs only absent gate files and `add auth|billing` writes reviewed implementation checklists; it never silently changes project manifests or enables providers. Other runtime module additions to existing projects are outside the 1.0 generation scope; do not advertise them as supported. An optional validated `full-saas.config.json` provides equivalent repeatable configuration for agents. Non-interactive creation, --yes semantics, --no-install offline generation, module discovery, dependency/conflict validation, safe add/dry-run and actionable errors are acceptance criteria. No automatic overwriting, deletion, or migration of an existing app; preserve user-modified files and require explicit migration steps.
 
 ## Public route and application routes
 

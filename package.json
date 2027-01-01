@@ -1,6 +1,6 @@
 {
   "name": "full-saas",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A free-first, opinionated full-stack SaaS starter and engineering standards CLI",
   "type": "module",
   "license": "MIT",
